@@ -6,6 +6,7 @@ on:
       - '_chat.txt'
       - '*.zip'
       - 'data/*.zip'
+      - 'data/chats/**'
       - 'data/jobs_chat.txt'
       - 'scripts/parser.py'
       - 'scripts/parse_jobs.py'
