@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import os
+import time
 from aiohttp import web, ClientSession, FormData, ClientTimeout
 
 from github_uploader import (
@@ -21,6 +22,7 @@ GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "").strip()
 GITHUB_REPO = normalize_repo(os.environ.get("GITHUB_REPO", "jora71441-design/Gagra_svoi"))
 GITHUB_BRANCH = os.environ.get("GITHUB_BRANCH", "main").strip() or "main"
 PORT = int(os.environ.get("PORT", "10000"))
+STARTED_AT = time.time()
 
 ADMIN_IDS = {
     int(x.strip())
@@ -44,6 +46,17 @@ PROTECTED_FILES = {"_chat.txt"}
 
 def tg_url(method: str) -> str:
     return f"https://api.telegram.org/bot{BOT_TOKEN}/{method}"
+
+
+def format_uptime() -> str:
+    elapsed = int(time.time() - STARTED_AT)
+    hours, rem = divmod(elapsed, 3600)
+    minutes, seconds = divmod(rem, 60)
+    if hours > 0:
+        return f"{hours}ч {minutes}м {seconds}с"
+    if minutes > 0:
+        return f"{minutes}м {seconds}с"
+    return f"{seconds}с"
 
 
 def resolve_target_path(filename: str, caption: str):
@@ -200,11 +213,22 @@ async def handle_message(session: ClientSession, message: dict):
             "Команды:\n"
             "• /get <путь> — скачать свежий файл из GitHub (например: /get js/app.js или /get admin.html)\n"
             "• /ls [папка] — список файлов в репозитории (например: /ls или /ls scripts)\n"
-            "• /status — проверить подключение к репозиторию\n\n"
+            "• /status — проверить подключение к репозиторию\n"
+            "• /health — проверить, что бот в сети и сколько работает\n\n"
             "Автокоммит:\n"
             "• Просто отправь файл документом.\n"
             "• Для app.js, parser.py, parse_rent_tg.py, admin.html, index.html путь подставится сам.\n"
             "• Для остальных файлов укажи путь в подписи (например: js/app.js правка топа).",
+        )
+        return
+
+    if text in ("/health", "/ping"):
+        await send_message(
+            session,
+            chat_id,
+            f"💚 Бот в строю!\n"
+            f"📦 Репозиторий: {GITHUB_REPO} ({GITHUB_BRANCH})\n"
+            f"⏱ Аптайм: {format_uptime()}",
         )
         return
 
@@ -312,7 +336,7 @@ async def polling_loop(app: web.Application):
 
 
 async def health_handler(request):
-    return web.Response(text=f"OK | gsvoi-admin-bot | {GITHUB_REPO}")
+    return web.Response(text=f"OK | gsvoi-admin-bot | {GITHUB_REPO} | uptime {format_uptime()}")
 
 
 async def on_startup(app: web.Application):
