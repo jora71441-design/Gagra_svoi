@@ -21,6 +21,7 @@ BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "").strip()
 GITHUB_REPO = normalize_repo(os.environ.get("GITHUB_REPO", "jora71441-design/Gagra_svoi"))
 GITHUB_BRANCH = os.environ.get("GITHUB_BRANCH", "main").strip() or "main"
+RENDER_DEPLOY_HOOK = os.environ.get("RENDER_DEPLOY_HOOK", "").strip()
 PORT = int(os.environ.get("PORT", "10000"))
 STARTED_AT = time.time()
 
@@ -33,6 +34,7 @@ ADMIN_IDS = {
 KNOWN_SHORTCUTS = {
     "app.js": "js/app.js",
     "parser.py": "scripts/parser.py",
+    "parse_jobs.py": "scripts/parse_jobs.py",
     "parse_rent_tg.py": "scripts/parse_rent_tg.py",
     "parse.yml": ".github/workflows/parse.yml",
     "update_rent.yml": ".github/workflows/update_rent.yml",
@@ -41,6 +43,7 @@ KNOWN_SHORTCUTS = {
     "helps_chat.txt": "data/helps_chat.txt",
 }
 
+SERVER_FILES = {"bot.py", "github_uploader.py", "requirements.txt"}
 PROTECTED_FILES = {"_chat.txt"}
 
 
@@ -83,6 +86,19 @@ def resolve_target_path(filename: str, caption: str):
 
     mapped = KNOWN_SHORTCUTS.get(filename, filename)
     return mapped, raw_caption, force_flag
+
+
+async def trigger_render_deploy(session: ClientSession):
+    if not RENDER_DEPLOY_HOOK:
+        return False, "RENDER_DEPLOY_HOOK не задан в переменных окружения."
+    try:
+        async with session.post(RENDER_DEPLOY_HOOK) as resp:
+            if resp.status in (200, 201, 202):
+                return True, f"HTTP {resp.status}"
+            body = await resp.text()
+            return False, f"HTTP {resp.status}: {body[:120]}"
+    except Exception as e:
+        return False, str(e)
 
 
 async def send_message(session: ClientSession, chat_id: int, text: str):
@@ -193,6 +209,11 @@ async def handle_message(session: ClientSession, message: dict):
             await send_message(session, chat_id, f"❌ Ошибка GitHub при коммите {target_path}:\n{commit_err}")
             return
 
+        deploy_note = ""
+        if target_path in SERVER_FILES and RENDER_DEPLOY_HOOK:
+            ok, info = await trigger_render_deploy(session)
+            deploy_note = f"\n🚀 Render Deploy Hook: {'запущен' if ok else 'ошибка'} ({info})"
+
         await send_message(
             session,
             chat_id,
@@ -200,7 +221,7 @@ async def handle_message(session: ClientSession, message: dict):
             f"📄 Файл: {target_path}\n"
             f"🔖 SHA: {short_sha}\n"
             f"💬 {commit_msg}\n"
-            f"🔗 {html_url}",
+            f"🔗 {html_url}{deploy_note}",
         )
         return
 
@@ -214,22 +235,33 @@ async def handle_message(session: ClientSession, message: dict):
             "• /get <путь> — скачать свежий файл из GitHub (например: /get js/app.js или /get admin.html)\n"
             "• /ls [папка] — список файлов в репозитории (например: /ls или /ls scripts)\n"
             "• /status — проверить подключение к репозиторию\n"
-            "• /health — проверить, что бот в сети и сколько работает\n\n"
+            "• /health — проверить, что бот в сети и сколько работает\n"
+            "• /deploy — принудительно запустить пересборку бота на Render\n\n"
             "Автокоммит:\n"
             "• Просто отправь файл документом.\n"
-            "• Для app.js, parser.py, parse_rent_tg.py, admin.html, index.html путь подставится сам.\n"
+            "• Для app.js, parser.py, parse_jobs.py, parse_rent_tg.py, admin.html, index.html путь подставится сам.\n"
             "• Для остальных файлов укажи путь в подписи (например: js/app.js правка топа).",
         )
         return
 
     if text in ("/health", "/ping"):
+        hook_state = "подключён" if RENDER_DEPLOY_HOOK else "не задан"
         await send_message(
             session,
             chat_id,
             f"💚 Бот в строю!\n"
             f"📦 Репозиторий: {GITHUB_REPO} ({GITHUB_BRANCH})\n"
+            f"🚀 Deploy Hook: {hook_state}\n"
             f"⏱ Аптайм: {format_uptime()}",
         )
+        return
+
+    if text == "/deploy":
+        ok, info = await trigger_render_deploy(session)
+        if ok:
+            await send_message(session, chat_id, f"🚀 Render Deploy Hook запущен ({info}). Бот перезапустится через ~30–60с.")
+        else:
+            await send_message(session, chat_id, f"❌ Не удалось запустить деплой: {info}")
         return
 
     if text == "/status":
@@ -262,7 +294,7 @@ async def handle_message(session: ClientSession, message: dict):
     if text.startswith("/get"):
         parts = text.split(maxsplit=1)
         if len(parts) < 2 or not parts[1].strip():
-            await send_message(session, chat_id, "Укажи файл, например:\n/get js/app.js\n/get admin.html\n/get scripts/parser.py")
+            await send_message(session, chat_id, "Укажи файл, например:\n/get js/app.js\n/get admin.html\n/get scripts/parse_jobs.py")
             return
         raw_path = parts[1].strip().lstrip("/")
         target_path = KNOWN_SHORTCUTS.get(raw_path, raw_path)
