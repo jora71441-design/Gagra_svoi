@@ -121,6 +121,28 @@ let activeSubcategory = 'all';
 let activeMasterCity = 'all';
 let mastersVisibleLimit = 40;
 
+const MASTERS_CHAT_LINKS = {
+  'Гагра': { url: 'https://chat.whatsapp.com/GnHSLd8VWaxGboukz9s3FI', label: 'Чат мастеров (Гагра) ↗' },
+  'Гудаута': { url: 'https://chat.whatsapp.com/Da0ngGx4i085krjJnTsDnT?s=cl&p=a&iam=2', label: 'Чат мастеров (Гудаута) ↗' }
+};
+const DEFAULT_MASTERS_CHAT = { url: 'https://chat.whatsapp.com/GnHSLd8VWaxGboukz9s3FI', label: 'Чат мастеров ↗' };
+
+function updateMastersChatLinks() {
+  const cfg = MASTERS_CHAT_LINKS[activeMasterCity] || DEFAULT_MASTERS_CHAT;
+  const topLink = document.getElementById('mastersChatLink');
+  if (topLink) {
+    topLink.href = cfg.url;
+    topLink.textContent = cfg.label;
+  }
+  const emptyLink = document.getElementById('mastersEmptyChatLink');
+  if (emptyLink) {
+    emptyLink.href = cfg.url;
+    emptyLink.textContent = activeMasterCity === 'Гудаута'
+      ? 'Спросить в чате Гудауты ↗'
+      : 'Спросить в WhatsApp-чате ↗';
+  }
+}
+
 function setMasterCity(city) {
   activeMasterCity = city;
   mastersVisibleLimit = 40;
@@ -130,6 +152,7 @@ function setMasterCity(city) {
       ? 'master-city-chip active bg-slate-900 text-white text-xs font-semibold px-3 py-1.5 rounded-full whitespace-nowrap shadow-xs transition'
       : 'master-city-chip bg-white text-slate-700 border border-slate-200 text-xs font-medium px-3 py-1.5 rounded-full whitespace-nowrap transition';
   });
+  updateMastersChatLinks();
   renderMasters();
 }
 
