@@ -388,6 +388,7 @@
         titleEl.textContent = sub === 'pending' ? 'Заявки мастеров' : (sub === 'archive' ? 'Архив мастеров' : 'Мастера на сайте и Топ');
       }
 
+      if (sub === 'archive') promosCategoryFilter = 'all';
       if (sub === 'pending') loadPending('masters');
       else loadApprovedMasters();
     }
@@ -1351,9 +1352,8 @@
       const list = document.getElementById('cardsList');
       list.innerHTML = `<div class="text-center py-10 text-slate-400 text-sm">${promosSubTab === 'archive' ? 'Загружаем архив...' : 'Загружаем базу специалистов...'}</div>`;
 
-      const query = promosSubTab === 'archive'
-        ? `${SUPABASE_URL}/rest/v1/masters?select=*&is_archived=eq.true&order=created_at.desc`
-        : `${SUPABASE_URL}/rest/v1/masters?select=*&is_approved=eq.true&or=(is_archived.is.null,is_archived.eq.false)&order=created_at.desc`;
+      // Загружаем из Supabase и активных, и архивных, чтобы архивные телефоны не всплывали обратно из data/masters.json
+      const query = `${SUPABASE_URL}/rest/v1/masters?select=*&or=(is_approved.eq.true,is_archived.eq.true)&order=created_at.desc`;
 
       try {
         const res = await fetch(query, {
@@ -1368,17 +1368,22 @@
           return;
         }
 
-        const sbData = (await res.json()) || [];
-        let merged = [...sbData];
+        const allSbData = (await res.json()) || [];
+        let merged = [];
 
-        // Во вкладке "На сайте" подмешиваем мастеров из data/masters.json (без дублей по телефону)
-        if (promosSubTab !== 'archive') {
+        if (promosSubTab === 'archive') {
+          merged = allSbData.filter(m => m.is_archived === true);
+        } else {
+          const activeSb = allSbData.filter(m => m.is_approved && !m.is_archived);
+          merged = [...activeSb];
+
+          // Во вкладке "На сайте" подмешиваем мастеров из data/masters.json (исключая все телефоны, уже есть в Supabase — в т.ч. архивные)
           try {
             const jsonRes = await fetch(`data/masters.json?v=${Date.now()}`);
             if (jsonRes.ok) {
               const jsonData = await jsonRes.json();
               const seenPhones = new Set(
-                sbData.map(m => (m.phone || '').replace(/\D/g, '')).filter(Boolean)
+                allSbData.map(m => (m.phone || '').replace(/\D/g, '')).filter(Boolean)
               );
 
               (jsonData || []).forEach(m => {
@@ -1749,7 +1754,7 @@
               category: 'places',
               category_title: item.category_title || 'Удалён',
               service: item.service || '',
-              is_approved: false,
+              is_approved: true,
               is_archived: true
             })
           });
