@@ -149,8 +149,14 @@ def sync_to_supabase(jobs: list):
         "Prefer": "return=minimal"
     }
 
+    def get_job_fingerprint(phone_val: str, title_val: str) -> str:
+        ph_digits = re.sub(r'\D', '', str(phone_val or ""))[-10:]
+        title_clean = re.sub(r'[^a-zа-яё0-9]', '', str(title_val or "").lower())[:35]
+        return f"{ph_digits}|{title_clean}"
+
     # 1. Получаем уже существующие записи, чтобы не плодить дубли
     existing_keys = set()
+    existing_fps = set()
     try:
         req = urllib.request.Request(
             f"{sb_url}/rest/v1/jobs?select=phone,title",
@@ -160,22 +166,52 @@ def sync_to_supabase(jobs: list):
         with urllib.request.urlopen(req, timeout=15) as resp:
             rows = json.loads(resp.read().decode("utf-8"))
             for r in rows:
+                if r.get("title") == "__REJECTED_JOBS_REGISTRY__":
+                    continue
                 ph = re.sub(r'\D', '', str(r.get("phone") or ""))
                 t = str(r.get("title") or "")[:30].lower().strip()
                 existing_keys.add(f"{ph}_{t}")
+                existing_fps.add(get_job_fingerprint(r.get("phone"), r.get("title")))
     except Exception as e:
         print(f"Ошибка чтения существующих вакансий из Supabase: {e}")
         return
 
-    # 2. Собираем только новые вакансии
+    # 1.5. Загружаем реестр ранее отклонённых модератором вакансий
+    rejected_fps = set()
+    try:
+        req_rej = urllib.request.Request(
+            f"{sb_url}/rest/v1/jobs?title=eq.__REJECTED_JOBS_REGISTRY__&select=desc",
+            headers=headers,
+            method="GET"
+        )
+        with urllib.request.urlopen(req_rej, timeout=15) as resp_rej:
+            rej_rows = json.loads(resp_rej.read().decode("utf-8"))
+            for r in rej_rows:
+                raw_desc = r.get("desc")
+                if raw_desc:
+                    parsed_list = json.loads(raw_desc)
+                    if isinstance(parsed_list, list):
+                        rejected_fps.update(parsed_list)
+        if rejected_fps:
+            print(f"Загружено отпечатков отклонённых вакансий: {len(rejected_fps)}")
+    except Exception as e:
+        print(f"Предупреждение: не удалось прочитать реестр отклонённых вакансий: {e}")
+
+    # 2. Собираем только новые (и не отклонённые ранее) вакансии
     to_insert = []
+    skipped_rejected = 0
     for job in jobs:
         ph = re.sub(r'\D', '', job.get("phone", ""))
         t = job.get("title", "")[:30].lower().strip()
         key = f"{ph}_{t}"
-        if key in existing_keys:
+        fp = get_job_fingerprint(job.get("phone", ""), job.get("title", ""))
+        if fp in rejected_fps:
+            skipped_rejected += 1
+            continue
+        if key in existing_keys or fp in existing_fps:
             continue
         existing_keys.add(key)
+        existing_fps.add(fp)
 
         to_insert.append({
             "type": job["badge"],
@@ -187,6 +223,9 @@ def sync_to_supabase(jobs: list):
             "phone": job["phone"],
             "is_approved": False
         })
+
+    if skipped_rejected:
+        print(f"Пропущено ранее отклонённых модератором вакансий: {skipped_rejected}")
 
     if not to_insert:
         print("Новых вакансий для отправки на модерацию в Supabase нет.")
