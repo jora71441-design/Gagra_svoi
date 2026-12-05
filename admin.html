@@ -1476,7 +1476,7 @@
           <!-- Панель статуса доверия, архива и удаления -->
           <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
             <div class="flex items-center gap-1.5">
-              <button onclick="toggleMasterStatus(${m.id}, 'star')" 
+              <button onclick="toggleMasterStatus('${m.id}', 'star')" 
                       class="text-[11px] font-semibold py-1 px-2.5 rounded-lg border transition active:scale-95 flex items-center gap-1 ${
                         isStarred 
                           ? 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100' 
@@ -1616,22 +1616,78 @@
       }
     }
 
+    function resolveMasterCategoryKey(item) {
+      if (!item) return 'places';
+      const rawCat = String(item.category || '').trim().toLowerCase();
+      if (rawCat && MASTER_TAXONOMY[rawCat]) return rawCat;
+      if (item.category_title) {
+        const lowerTitle = String(item.category_title).toLowerCase();
+        const found = Object.entries(MASTER_TAXONOMY).find(([k, v]) =>
+          v.title.toLowerCase().includes(lowerTitle) ||
+          lowerTitle.includes(v.title.replace(/^[^\s]+\s/, '').toLowerCase())
+        );
+        if (found) return found[0];
+        if (lowerTitle.includes('ремонт и стройка') || lowerTitle.includes('отделк')) return 'finish';
+        if (lowerTitle.includes('стройк') || lowerTitle.includes('сварк')) return 'construction';
+      }
+      return 'places';
+    }
+
+    async function callToggleMasterStatusRpc(masterId, actionType) {
+      return fetch(`${SUPABASE_URL}/rest/v1/rpc/toggle_master_status`, {
+        method: 'POST',
+        headers: {
+          'apikey': SUPABASE_ANON_KEY,
+          'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          master_id: Number(masterId),
+          action_type: actionType,
+          secret_pin: adminPin
+        })
+      });
+    }
+
     async function toggleMasterStatus(id, actionType) {
+      if (String(id).startsWith('json_')) {
+        alert('Сначала нажмите «✏️ Изменить» и сохраните карточку, чтобы перенести её из JSON в базу — после этого можно ставить закрепы и статусы.');
+        return;
+      }
+
       if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
       try {
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/toggle_master_status`, {
-          method: 'POST',
-          headers: {
-            'apikey': SUPABASE_ANON_KEY,
-            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            master_id: id,
-            action_type: actionType,
-            secret_pin: adminPin
-          })
-        });
+        const target = (approvedMastersCache || []).find(x => String(x.id) === String(id));
+
+        // Автоснятие предыдущего топа: максимум 1 в «Топ Все», 1 в «Главная», 1 в каждом разделе
+        if (target && actionType === 'top_all' && !target.is_top_all) {
+          const prevTops = (approvedMastersCache || []).filter(
+            m => String(m.id) !== String(id) && !String(m.id).startsWith('json_') && !!m.is_top_all
+          );
+          for (const prev of prevTops) {
+            await callToggleMasterStatusRpc(prev.id, 'top_all');
+          }
+        } else if (target && actionType === 'pin' && !target.is_pinned) {
+          const targetCat = resolveMasterCategoryKey(target);
+          const prevPins = (approvedMastersCache || []).filter(
+            m => String(m.id) !== String(id) &&
+                 !String(m.id).startsWith('json_') &&
+                 !!m.is_pinned &&
+                 resolveMasterCategoryKey(m) === targetCat
+          );
+          for (const prev of prevPins) {
+            await callToggleMasterStatusRpc(prev.id, 'pin');
+          }
+        } else if (target && actionType === 'leader' && !target.is_leader) {
+          const prevLeaders = (approvedMastersCache || []).filter(
+            m => String(m.id) !== String(id) && !String(m.id).startsWith('json_') && !!m.is_leader
+          );
+          for (const prev of prevLeaders) {
+            await callToggleMasterStatusRpc(prev.id, 'leader');
+          }
+        }
+
+        const res = await callToggleMasterStatusRpc(id, actionType);
 
         if (res.ok) {
           if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
