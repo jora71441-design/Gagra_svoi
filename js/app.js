@@ -118,6 +118,25 @@ let helpsData = [];
 let currentRoute = 'hub';
 let activeCategory = 'all';
 let activeSubcategory = 'all';
+let activeMasterCity = 'all';
+let mastersVisibleLimit = 40;
+
+function setMasterCity(city) {
+  activeMasterCity = city;
+  mastersVisibleLimit = 40;
+  document.querySelectorAll('.master-city-chip').forEach(btn => {
+    const isActive = btn.dataset.city === city;
+    btn.className = isActive
+      ? 'master-city-chip active bg-slate-900 text-white text-xs font-semibold px-3 py-1.5 rounded-full whitespace-nowrap shadow-xs transition'
+      : 'master-city-chip bg-white text-slate-700 border border-slate-200 text-xs font-medium px-3 py-1.5 rounded-full whitespace-nowrap transition';
+  });
+  renderMasters();
+}
+
+function showMoreMasters() {
+  mastersVisibleLimit += 40;
+  renderMasters();
+}
 
 // ==================== РОУТИНГ И НАВИГАЦИЯ ====================
 
@@ -775,6 +794,7 @@ function renderSubBar() {
     btn.textContent = subs[subKey];
     btn.onclick = () => {
       activeSubcategory = subKey;
+      mastersVisibleLimit = 40;
       renderSubBar();
       renderMasters();
     };
@@ -892,10 +912,22 @@ function renderMasters() {
     }
     const matchesSub = (activeSubcategory === 'all') || (resolvedSub === activeSubcategory);
 
-    // 3. Поиск по словам
+    // 3. Фильтр по городу (учитывает массив cities, строку city и «По всей Абхазии»)
+    let matchesCity = (activeMasterCity === 'all');
+    if (!matchesCity) {
+      const targetCity = activeMasterCity.toLowerCase();
+      const citiesArr = Array.isArray(m.cities) && m.cities.length > 0
+        ? m.cities
+        : (m.city ? String(m.city).split(',').map(s => s.trim()).filter(Boolean) : ['Гагра']);
+      const joined = citiesArr.join(' ').toLowerCase();
+      matchesCity = joined.includes('всей абхаз') || joined.includes('вся абхаз') ||
+                    citiesArr.some(c => c.toLowerCase().includes(targetCity));
+    }
+
+    // 4. Поиск по словам
     const matchesSearch = matchesQuery(m, searchWords);
 
-    return matchesCat && matchesSub && matchesSearch;
+    return matchesCat && matchesSub && matchesCity && matchesSearch;
   });
 
   // Эффективное число рекомендаций (учитывает и базу Supabase, и starred из masters.json)
@@ -936,7 +968,8 @@ function renderMasters() {
   let topCatalogShown = false;
   let topSectionShown = false;
 
-  filtered.forEach(m => {
+  const visibleMasters = filtered.slice(0, mastersVisibleLimit);
+  visibleMasters.forEach(m => {
     const cleanPhone = (m.phone || '').replace(/[^0-9]/g, '');
     const waText = encodeURIComponent(`Здравствуйте, ${m.name}! Нашел ваш контакт в каталоге мастеров "Город Своих" (Гагра).`);
     const waLink = `https://wa.me/${cleanPhone}?text=${waText}`;
@@ -986,6 +1019,9 @@ function renderMasters() {
             <span class="text-[10px] font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md">
               ${m.subcategory_title || m.category_title}
             </span>
+            <span class="text-[10px] font-semibold bg-slate-50 text-slate-500 border border-slate-200/80 px-2 py-0.5 rounded-md">
+              📍 ${Array.isArray(m.cities) && m.cities.length ? m.cities.join(', ') : (m.city || 'Гагра')}
+            </span>
             ${promoBadge}
           </div>
           <h3 class="text-base font-bold text-slate-900 leading-snug mt-1">${m.name}</h3>
@@ -1026,6 +1062,19 @@ function renderMasters() {
     `;
     listEl.appendChild(card);
   });
+
+  if (filtered.length > mastersVisibleLimit) {
+    const remaining = filtered.length - mastersVisibleLimit;
+    const moreWrap = document.createElement('div');
+    moreWrap.className = 'pt-2 text-center';
+    moreWrap.innerHTML = `
+      <button onclick="showMoreMasters()" 
+              class="w-full bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 font-bold text-xs py-3 px-4 rounded-2xl shadow-xs transition active:scale-98">
+        Показать ещё (осталось ${remaining})
+      </button>
+    `;
+    listEl.appendChild(moreWrap);
+  }
 }
 
 let allJobsData = [];
@@ -1693,6 +1742,7 @@ document.addEventListener('DOMContentLoaded', () => {
     sIn.addEventListener('input', (e) => {
       const cBtn = document.getElementById('clearSearch');
       if (cBtn) cBtn.classList.toggle('hidden', !e.target.value);
+      mastersVisibleLimit = 40;
       renderMasters();
     });
   }
@@ -1715,6 +1765,7 @@ document.addEventListener('DOMContentLoaded', () => {
       btn.className = 'macro-btn active bg-slate-900 text-white text-xs font-medium px-3.5 py-1.5 rounded-full whitespace-nowrap shadow-xs';
       activeCategory = btn.dataset.cat;
       activeSubcategory = 'all';
+      mastersVisibleLimit = 40;
       renderSubBar();
       renderMasters();
     });
