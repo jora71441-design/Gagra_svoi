@@ -1470,6 +1470,33 @@
         });
       });
       
+      // Зеркальная сортировка как на сайте:
+      // 1. Лидеры / Топы / Закрепы раздела наверх
+      // 2. Далее рекомендуемые по убыванию числа рекомендаций
+      // 3. Обычные «Проверен» ниже
+      const getAdminRecScore = (m) => {
+        if (!m || !m.starred) return 0;
+        const cnt = Number(m.recommendations_count);
+        return (Number.isFinite(cnt) && cnt > 0) ? cnt : 1;
+      };
+
+      filtered.sort((a, b) => {
+        if (promosCategoryFilter === 'all' || promosCategoryFilter === 'top') {
+          const aRank = (a.is_leader ? 4 : 0) + (a.is_top_all ? 2 : 0) + (a.is_pinned ? 1 : 0);
+          const bRank = (b.is_leader ? 4 : 0) + (b.is_top_all ? 2 : 0) + (b.is_pinned ? 1 : 0);
+          if (aRank !== bRank) return bRank - aRank;
+        } else {
+          const aPin = a.is_pinned ? 1 : 0;
+          const bPin = b.is_pinned ? 1 : 0;
+          if (aPin !== bPin) return bPin - aPin;
+
+          const aTop = (a.is_leader ? 2 : 0) + (a.is_top_all ? 1 : 0);
+          const bTop = (b.is_leader ? 2 : 0) + (b.is_top_all ? 1 : 0);
+          if (aTop !== bTop) return bTop - aTop;
+        }
+        return getAdminRecScore(b) - getAdminRecScore(a);
+      });
+
       if (filtered.length === 0) {
         list.innerHTML = `
           <div class="bg-white rounded-3xl p-8 text-center border border-slate-200/80 shadow-xs">
