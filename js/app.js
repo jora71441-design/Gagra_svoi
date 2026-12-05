@@ -853,9 +853,17 @@ function renderMasters() {
     return matchesCat && matchesSub && matchesSearch;
   });
 
+  // Эффективное число рекомендаций (учитывает и базу Supabase, и starred из masters.json)
+  const getRecScore = (m) => {
+    if (!m || !m.starred) return 0;
+    const cnt = Number(m.recommendations_count);
+    return (Number.isFinite(cnt) && cnt > 0) ? cnt : 1;
+  };
+
   // КОНТЕКСТНАЯ СОРТИРОВКА:
-  // Во вкладке «Все» первым идет Топ каталога (is_top_all).
-  // Внутри выбранной категории первым ВСЕГДА идет Закреп раздела (is_pinned).
+  // 1. Во вкладке «Все» первым идет Топ каталога (is_top_all).
+  //    Внутри выбранной категории первым ВСЕГДА идет Закреп раздела (is_pinned).
+  // 2. Далее по убыванию числа рекомендаций (рекомендуемые выше обычных «Проверен»).
   filtered.sort((a, b) => {
     if (activeCategory === 'all') {
       const aTop = !!a.is_top_all;
@@ -866,8 +874,9 @@ function renderMasters() {
       const bPin = !!b.is_pinned;
       if (aPin !== bPin) return bPin ? 1 : -1;
     }
-    // Вторичная сортировка по числу рекомендаций
-    return (b.recommendations_count || 0) - (a.recommendations_count || 0);
+    const diff = getRecScore(b) - getRecScore(a);
+    if (diff !== 0) return diff;
+    return 0;
   });
 
   if (countEl) countEl.textContent = filtered.length;
@@ -921,7 +930,7 @@ function renderMasters() {
     }
 
     // Расчет количества рекомендаций
-    const recCount = m.recommendations_count || (m.starred ? 1 : 0);
+    const recCount = getRecScore(m);
 
     const card = document.createElement('div');
     card.className = `${borderClass} rounded-3xl p-4 border shadow-xs hover:border-slate-300 transition`;
