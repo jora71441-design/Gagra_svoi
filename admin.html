@@ -40,9 +40,6 @@
       <button onclick="switchTab('helps')" id="tab-helps" class="tab-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition whitespace-nowrap bg-white text-slate-600 border border-slate-200">
         🤝 Помощь
       </button>
-      <button onclick="switchTab('promos')" id="tab-promos" class="tab-btn px-3 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap bg-amber-50 text-amber-900 border border-amber-300">
-        👑 Закрепы и Топ
-      </button>
     </div>
   </header>
 
@@ -79,21 +76,27 @@
       </button>
     </div>
 
-        <!-- Поисковая строка и подвкладки для вкладки закрепов -->
-    <div id="promosSearchBar" class="hidden mb-3 space-y-2">
-      <div class="grid grid-cols-2 gap-2 bg-slate-200/70 p-1 rounded-2xl">
-        <button onclick="switchPromosSubTab('active')" id="promosSubBtn-active" 
-                class="py-2 text-xs font-bold rounded-xl bg-amber-600 text-white transition shadow-xs">
+    <!-- Подвкладки для Мастеров (На модерации / На сайте / Архив) -->
+    <div id="mastersSubNavBar" class="mb-3 space-y-2">
+      <div class="grid grid-cols-3 gap-1.5 bg-slate-200/70 p-1 rounded-2xl">
+        <button onclick="switchMastersSubTab('pending')" id="mastersSubBtn-pending" 
+                class="py-2 text-xs font-bold rounded-xl bg-slate-900 text-white transition shadow-xs">
+          ⏳ Модерация
+        </button>
+        <button onclick="switchMastersSubTab('active')" id="mastersSubBtn-active" 
+                class="py-2 text-xs font-semibold rounded-xl text-slate-600 hover:text-slate-900 transition">
           ✅ На сайте
         </button>
-        <button onclick="switchPromosSubTab('archive')" id="promosSubBtn-archive" 
+        <button onclick="switchMastersSubTab('archive')" id="mastersSubBtn-archive" 
                 class="py-2 text-xs font-semibold rounded-xl text-slate-600 hover:text-slate-900 transition">
           📦 Архив
         </button>
       </div>
-      <input type="text" id="promosSearchInput" oninput="filterPromosList()" placeholder="🔍 Поиск мастера по имени, телефону или услуге..." 
-             class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-2xs">
-      <div id="promosCategoryChips" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+      <div id="mastersCatalogControls" class="hidden space-y-2">
+        <input type="text" id="promosSearchInput" oninput="filterPromosList()" placeholder="🔍 Поиск мастера по имени, телефону или услуге..." 
+               class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-2xs">
+        <div id="promosCategoryChips" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+      </div>
     </div>
 
     <!-- Список карточек -->
@@ -306,17 +309,22 @@
     }
 
     function refreshCurrentTab() {
-      if (currentTab === 'promos') {
-        loadApprovedMasters();
+      if (currentTab === 'masters') {
+        if (mastersSubTab === 'pending') loadPending('masters');
+        else loadApprovedMasters();
       } else if (currentTab === 'rent') {
         if (rentSubTab === 'pending') loadPending('rent');
         else loadApprovedRent();
+      } else if (currentTab === 'jobs') {
+        if (jobsSubTab === 'pending') loadPending('jobs');
+        else loadApprovedJobs();
       } else {
         loadPending(currentTab);
       }
     }
 
       let jobsSubTab = 'pending';
+      let mastersSubTab = 'pending'; // 'pending' | 'active' | 'archive'
 
     function switchTab(tab) {
       currentTab = tab;
@@ -325,15 +333,11 @@
       });
       const activeBtn = document.getElementById('tab-' + tab);
       if (activeBtn) {
-        if (tab === 'promos') {
-          activeBtn.className = "tab-btn active px-3 py-1.5 rounded-xl text-xs font-black transition whitespace-nowrap bg-amber-600 text-white shadow-xs";
-        } else {
-          activeBtn.className = "tab-btn active px-3 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap bg-slate-900 text-white";
-        }
+        activeBtn.className = "tab-btn active px-3 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap bg-slate-900 text-white";
       }
 
-      const pSearch = document.getElementById('promosSearchBar');
-      if (pSearch) pSearch.classList.toggle('hidden', tab !== 'promos');
+      const mSubNav = document.getElementById('mastersSubNavBar');
+      if (mSubNav) mSubNav.classList.toggle('hidden', tab !== 'masters');
 
       const rSubNav = document.getElementById('rentSubNavBar');
       if (rSubNav) rSubNav.classList.toggle('hidden', tab !== 'rent');
@@ -342,16 +346,16 @@
       if (jSubNav) jSubNav.classList.toggle('hidden', tab !== 'jobs');
 
       const titles = {
-        masters: 'Заявки мастеров',
+        masters: mastersSubTab === 'pending' ? 'Заявки мастеров' : (mastersSubTab === 'archive' ? 'Архив мастеров' : 'Мастера на сайте и Топ'),
         jobs: 'Вакансии и резюме',
         rent: 'Управление арендой жилья',
-        helps: 'Инициативы взаимовыручки',
-        promos: 'Управление закрепами и Топом'
+        helps: 'Инициативы взаимовыручки'
       };
-      document.getElementById('sectionTitle').textContent = titles[tab];
+      document.getElementById('sectionTitle').textContent = titles[tab] || '';
 
-      if (tab === 'promos') {
-        loadApprovedMasters();
+      if (tab === 'masters') {
+        if (mastersSubTab === 'pending') loadPending('masters');
+        else loadApprovedMasters();
       } else if (tab === 'rent') {
         if (rentSubTab === 'pending') loadPending('rent');
         else loadApprovedRent();
@@ -361,6 +365,31 @@
       } else {
         loadPending(tab);
       }
+    }
+
+    function switchMastersSubTab(sub) {
+      mastersSubTab = sub;
+      promosSubTab = (sub === 'archive') ? 'archive' : 'active';
+
+      const btnPending = document.getElementById('mastersSubBtn-pending');
+      const btnActive = document.getElementById('mastersSubBtn-active');
+      const btnArchive = document.getElementById('mastersSubBtn-archive');
+      const catalogControls = document.getElementById('mastersCatalogControls');
+
+      const inactiveCls = "py-2 text-xs font-semibold rounded-xl text-slate-600 hover:text-slate-900 transition";
+      if (btnPending) btnPending.className = sub === 'pending' ? "py-2 text-xs font-bold rounded-xl bg-slate-900 text-white transition shadow-xs" : inactiveCls;
+      if (btnActive) btnActive.className = sub === 'active' ? "py-2 text-xs font-bold rounded-xl bg-amber-600 text-white transition shadow-xs" : inactiveCls;
+      if (btnArchive) btnArchive.className = sub === 'archive' ? "py-2 text-xs font-bold rounded-xl bg-slate-800 text-white transition shadow-xs" : inactiveCls;
+
+      if (catalogControls) catalogControls.classList.toggle('hidden', sub === 'pending');
+
+      const titleEl = document.getElementById('sectionTitle');
+      if (titleEl && currentTab === 'masters') {
+        titleEl.textContent = sub === 'pending' ? 'Заявки мастеров' : (sub === 'archive' ? 'Архив мастеров' : 'Мастера на сайте и Топ');
+      }
+
+      if (sub === 'pending') loadPending('masters');
+      else loadApprovedMasters();
     }
 
     function switchJobsSubTab(sub) {
@@ -1083,7 +1112,7 @@
 
         const btnSaveApprove = document.getElementById('btnSaveAndApproveMaster');
         if (btnSaveApprove) {
-          btnSaveApprove.classList.toggle('hidden', currentTab === 'promos');
+          btnSaveApprove.classList.toggle('hidden', currentTab === 'masters' && mastersSubTab !== 'pending');
         }
 
         modal.classList.remove('hidden');
@@ -1196,7 +1225,7 @@
         if (!isJsonCard && andApprove) {
           await approveItem('masters', id);
         } else {
-          if (currentTab === 'promos') loadApprovedMasters();
+          if (currentTab === 'masters' && mastersSubTab !== 'pending') loadApprovedMasters();
           else loadPending('masters');
         }
       } catch (err) {
