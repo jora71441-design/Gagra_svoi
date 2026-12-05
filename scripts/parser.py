@@ -125,6 +125,50 @@ SYNONYMS = {
 STOP_PHONES = {"+79405555555", "+79400000000", "+79409999999"}
 PHONE_PATTERN = r'(?:\+?7|8)?[\s\-]?(?:\(?\d{3}\)?[\s\-]?)?\d{3}[\s\-]?\d{2}[\s\-]?\d{2}|\b[79]\d{2}[\s\-]?\d{2}[\s\-]?\d{2}\b'
 
+CITY_SLUGS = {
+    "gagra": "Гагра",
+    "гагр": "Гагра",
+    "gudauta": "Гудаута",
+    "гудаут": "Гудаута",
+    "pitsunda": "Пицунда",
+    "пицунд": "Пицунда",
+    "tsandripsh": "Цандрипш",
+    "цандрипш": "Цандрипш",
+    "new_athos": "Новый Афон",
+    "new-athos": "Новый Афон",
+    "afon": "Новый Афон",
+    "афон": "Новый Афон",
+    "sukhum": "Сухум",
+    "сухум": "Сухум",
+    "ochamchira": "Очамчыра",
+    "очамч": "Очамчыра",
+    "tkvarcheli": "Ткуарчал",
+    "tqwarchal": "Ткуарчал",
+    "ткуарчал": "Ткуарчал",
+    "gal": "Гал",
+    "гал": "Гал",
+}
+
+
+def detect_city_from_path(path: str, default: str = "Гагра") -> str:
+    norm = path.replace("\\", "/").lower()
+    parts = norm.split("/")
+    # Сначала проверяем имя папки внутри data/chats/<city>/
+    if "chats" in parts:
+        idx = parts.index("chats")
+        if idx + 1 < len(parts):
+            folder = parts[idx + 1]
+            for slug, city_name in CITY_SLUGS.items():
+                if slug in folder:
+                    return city_name
+    # Затем проверяем имя файла
+    fname = os.path.basename(norm)
+    for slug, city_name in CITY_SLUGS.items():
+        if slug in fname:
+            return city_name
+    return default
+
+
 
 def clean_phone(p: str) -> str:
     digits = re.sub(r'\D', '', p)
@@ -258,14 +302,28 @@ def generate_keywords(text: str, cat_title: str, sub_title: str) -> list:
     return list(tokens)
 
 
-def add_master(masters: dict, counter: int, phone: str, name: str, service: str, recommended_by: str, starred: bool = False, is_leader: bool = False, overwrite: bool = False) -> int:
+def add_master(masters: dict, counter: int, phone: str, name: str, service: str, recommended_by: str, starred: bool = False, is_leader: bool = False, overwrite: bool = False, city: str = "Гагра") -> int:
     phone = clean_phone(phone)
     if phone in STOP_PHONES or len(re.sub(r'\D', '', phone)) < 7:
         return counter
 
+    city = (city or "Гагра").strip()
+
     if phone in masters and not overwrite:
+        existing = masters[phone]
         if starred:
-            masters[phone]["starred"] = True
+            existing["starred"] = True
+        if is_leader:
+            existing["is_leader"] = True
+        cities = existing.get("cities") or ([existing["city"]] if existing.get("city") else ["Гагра"])
+        if city and city not in cities:
+            cities.append(city)
+        existing["cities"] = cities
+        existing["city"] = ", ".join(cities)
+        # Если новое описание длиннее и информативнее — дополняем
+        clean_srv = re.sub(r'[*_~`]', '', service or '').strip(" ,-–—:")
+        if len(clean_srv) > len(existing.get("service", "")) + 15:
+            existing["service"] = clean_srv[:160]
         return counter
 
     name = re.sub(r'[*_~`]', '', name).strip(" ,-–—:")
@@ -273,7 +331,7 @@ def add_master(masters: dict, counter: int, phone: str, name: str, service: str,
     if not name or name.lower() in ["без имени", "(без имени)"]:
         name = "Специалист"
     if not service:
-        service = "Услуги специалистов в Гагре"
+        service = f"Услуги специалистов ({city})"
 
     cat_key, sub_key = classify_service(f"{name} {service}")
     cat_title = TAXONOMY[cat_key]["title"]
@@ -281,9 +339,18 @@ def add_master(masters: dict, counter: int, phone: str, name: str, service: str,
     keywords = generate_keywords(f"{name} {service}", cat_title, sub_title)
 
     is_new = phone not in masters
+    if is_new:
+        cities = [city]
+    else:
+        cities = list(masters[phone].get("cities") or ([masters[phone]["city"]] if masters[phone].get("city") else []))
+        if city not in cities:
+            cities.append(city)
+
     masters[phone] = {
         "id": counter if is_new else masters[phone]["id"],
         "name": name[:35],
+        "city": ", ".join(cities),
+        "cities": cities,
         "category": cat_key,
         "category_title": cat_title,
         "subcategory": sub_key,
@@ -293,7 +360,7 @@ def add_master(masters: dict, counter: int, phone: str, name: str, service: str,
         "recommended_by": recommended_by,
         "verified": True,
         "starred": starred or (False if is_new else masters[phone]["starred"]),
-        "is_leader": is_leader,
+        "is_leader": is_leader or (False if is_new else masters[phone].get("is_leader", False)),
         "keywords": keywords
     }
     return counter + 1 if is_new else counter
@@ -308,7 +375,7 @@ def decode_vcard_value(value: str, params: str) -> str:
     return value.replace("\\,", ",").replace("\\;", ";").replace("\\n", " ").strip()
 
 
-def parse_vcf_content(raw: str, filename: str, masters: dict, master_counter: int) -> int:
+def parse_vcf_content(raw: str, filename: str, masters: dict, master_counter: int, city: str = "Гагра") -> int:
     raw = re.sub(r'=\r?\n', '', raw)
     raw = re.sub(r'\r?\n[ \t]', '', raw)
 
@@ -346,12 +413,12 @@ def parse_vcf_content(raw: str, filename: str, masters: dict, master_counter: in
         master_counter = add_master(
             masters, master_counter, phones[0], name,
             extra_info if extra_info else name,
-            "Контакт из чата (VCF)", overwrite=False
+            "Контакт из чата (VCF)", overwrite=False, city=city
         )
     return master_counter
 
 
-def parse_digest_lines(lines: list, masters: dict, master_counter: int, is_leader_msg: bool) -> int:
+def parse_digest_lines(lines: list, masters: dict, master_counter: int, is_leader_msg: bool, city: str = "Гагра") -> int:
     i = 0
     while i < len(lines):
         line = lines[i]
@@ -396,13 +463,13 @@ def parse_digest_lines(lines: list, masters: dict, master_counter: int, is_leade
                 is_leader = "Владимир" in name or is_leader_msg
                 master_counter = add_master(
                     masters, master_counter, phone, name, service,
-                    "Подборка чата (Гагра)", starred=is_starred, is_leader=is_leader, overwrite=True
+                    f"Подборка чата ({city})", starred=is_starred, is_leader=is_leader, overwrite=True, city=city
                 )
         i += 1
     return master_counter
 
 
-def parse_chat_content(content: str, masters: dict, master_counter: int) -> int:
+def parse_chat_content(content: str, masters: dict, master_counter: int, city: str = "Гагра") -> int:
     content = re.sub(r'[\u200e\u200f\u202a-\u202e\u202f\ufeff]', '', content)
     raw_messages = re.split(r'\n(?=\d{1,2}\.\d{1,2}\.\d{2,4})', content)
 
@@ -431,7 +498,8 @@ def parse_chat_content(content: str, masters: dict, master_counter: int) -> int:
         if any(dm in body_lower for dm in digest_markers):
             master_counter = parse_digest_lines(
                 body_lines, masters, master_counter,
-                is_leader_msg=("самым полезным участником" in body_lower)
+                is_leader_msg=("самым полезным участником" in body_lower),
+                city=city
             )
             continue
 
@@ -470,7 +538,8 @@ def parse_chat_content(content: str, masters: dict, master_counter: int) -> int:
         master_counter = add_master(
             masters, master_counter, phone, name, clean_body,
             "Участник чата", starred=("⭐" in body_text or "рекомендую" in body_lower),
-            overwrite=False
+            overwrite=False,
+            city=city
         )
     return master_counter
 
@@ -479,16 +548,33 @@ def parse_all():
     masters = {}
     master_counter = 1
 
-    zip_files = sorted(glob.glob("*.zip") + glob.glob("data/*.zip"), key=os.path.getmtime)
+    zip_files = sorted(
+        glob.glob("*.zip") + glob.glob("data/*.zip") + glob.glob("data/chats/*/*.zip"),
+        key=os.path.getmtime
+    )
+    txt_files = sorted(
+        glob.glob("data/chats/*/*.txt"),
+        key=os.path.getmtime
+    )
     vcf_payloads = []
 
-    # 1. Сначала читаем все тексты чата (из .zip и из _chat.txt)
+    # 1. Сначала читаем все тексты чата (из _chat.txt, data/chats/<city>/*.txt и .zip)
     if os.path.exists("_chat.txt"):
         with open("_chat.txt", "r", encoding="utf-8", errors="ignore") as f:
-            master_counter = parse_chat_content(f.read(), masters, master_counter)
+            master_counter = parse_chat_content(f.read(), masters, master_counter, city="Гагра")
+
+    for tpath in txt_files:
+        city = detect_city_from_path(tpath)
+        print(f"Обрабатываю текст чата [{city}]: {tpath}")
+        try:
+            with open(tpath, "r", encoding="utf-8", errors="ignore") as f:
+                master_counter = parse_chat_content(f.read(), masters, master_counter, city=city)
+        except Exception as e:
+            print(f"Ошибка чтения файла {tpath}: {e}")
 
     for zpath in zip_files:
-        print(f"Обрабатываю архив: {zpath}")
+        city = detect_city_from_path(zpath)
+        print(f"Обрабатываю архив [{city}]: {zpath}")
         try:
             with zipfile.ZipFile(zpath, "r") as zf:
                 for info in zf.infolist():
@@ -497,22 +583,23 @@ def parse_all():
                     fname_lower = info.filename.lower()
                     if fname_lower.endswith(".txt"):
                         raw_txt = zf.read(info).decode("utf-8", errors="ignore")
-                        master_counter = parse_chat_content(raw_txt, masters, master_counter)
+                        master_counter = parse_chat_content(raw_txt, masters, master_counter, city=city)
                     elif fname_lower.endswith(".vcf"):
                         raw_vcf = zf.read(info).decode("utf-8", errors="ignore")
-                        vcf_payloads.append((info.filename, raw_vcf))
+                        vcf_payloads.append((info.filename, raw_vcf, city))
         except Exception as e:
             print(f"Ошибка чтения архива {zpath}: {e}")
 
     # 2. Добираем недостающие контакты из .vcf (сначала из архивов, потом из папок)
     before_vcf = len(masters)
-    for fname, raw_vcf in vcf_payloads:
-        master_counter = parse_vcf_content(raw_vcf, fname, masters, master_counter)
+    for fname, raw_vcf, city in vcf_payloads:
+        master_counter = parse_vcf_content(raw_vcf, fname, masters, master_counter, city=city)
 
-    for vpath in glob.glob("data/vcf/*.vcf") + glob.glob("*.vcf"):
+    for vpath in glob.glob("data/vcf/*.vcf") + glob.glob("data/chats/*/*.vcf") + glob.glob("*.vcf"):
         try:
+            city = detect_city_from_path(vpath)
             with open(vpath, "r", encoding="utf-8", errors="ignore") as f:
-                master_counter = parse_vcf_content(f.read(), vpath, masters, master_counter)
+                master_counter = parse_vcf_content(f.read(), vpath, masters, master_counter, city=city)
         except Exception:
             continue
 
