@@ -214,9 +214,9 @@ async function loadData() {
   let dbMasters = [];
   let localMasters = [];
 
-  // 1. Тянем проверенных мастеров из Supabase
+  // 1. Тянем мастеров из Supabase (включая архивных, чтобы они не всплывали из masters.json)
   try {
-    const sbRes = await fetch(`${SUPABASE_URL}/rest/v1/masters?select=*&is_approved=eq.true&order=created_at.desc`, {
+    const sbRes = await fetch(`${SUPABASE_URL}/rest/v1/masters?select=*&or=(is_approved.eq.true,is_archived.eq.true)&order=created_at.desc`, {
       headers: sbHeaders
     });
     if (sbRes.ok) dbMasters = await sbRes.json();
@@ -232,10 +232,11 @@ async function loadData() {
     console.warn('masters.json не найден');
   }
 
-  // 3. Объединяем: новые из базы идут первыми, дубликаты по телефону отсекаются
-  const dbPhones = new Set(dbMasters.map(m => (m.phone || '').replace(/[^0-9]/g, '')));
+  // 3. Объединяем: архивные/скрытые в Supabase блокируют показ дублей из JSON по телефону
+  const dbPhones = new Set(dbMasters.map(m => (m.phone || '').replace(/[^0-9]/g, '')).filter(Boolean));
+  const activeDbMasters = dbMasters.filter(m => m.is_approved && !m.is_archived);
   const filteredLocal = localMasters.filter(m => !dbPhones.has((m.phone || '').replace(/[^0-9]/g, '')));
-  masters = [...dbMasters, ...filteredLocal];
+  masters = [...activeDbMasters, ...filteredLocal];
   
     // Лидер недели
   const leader = masters.find(m => m.is_leader) || masters.find(m => m.name && m.name.includes("Владимир"));
@@ -846,10 +847,50 @@ function renderMasters() {
       }
     }
 
-    // 2. Проверка подкатегории
-    const matchesSub = (activeSubcategory === 'all') || 
-                       (m.subcategory === activeSubcategory) ||
-                       (!m.subcategory && activeSubcategory === 'all');
+    // 2. Проверка подкатегории (с автоопределением для старых записей без поля subcategory)
+    let resolvedSub = m.subcategory || '';
+    if (!resolvedSub && activeSubcategory !== 'all') {
+      const txt = `${m.name || ''} ${m.service || ''} ${m.subcategory_title || ''}`.toLowerCase();
+      if (activeCategory === 'appliances') {
+        if (/стирал|стирмаш/.test(txt)) resolvedSub = 'washers';
+        else if (/холодильн|морозил/.test(txt)) resolvedSub = 'fridges';
+        else if (/кондиционер|сплит|кондей/.test(txt)) resolvedSub = 'aircon';
+        else if (/телефон|смартфон|компьютер|ноутбук|принтер|телевизор|триколор|трикалор|приставк|видеонаблюд|камер/.test(txt)) resolvedSub = 'gadgets';
+        else if (/духовк|варочн|электроплит|газов|микроволнов|пылесос|кофемашин|швейн|бытов/.test(txt)) resolvedSub = 'small_appliances';
+      } else if (activeCategory === 'engineering') {
+        if (/тепл.*пол|тёпл.*пол/.test(txt)) resolvedSub = 'underfloor';
+        else if (/котел|котёл|котл|отоплен|бойлер|насос/.test(txt)) resolvedSub = 'heating';
+        else if (/электрик|электромонтаж|проводк|свет|люстр|розетк/.test(txt)) resolvedSub = 'electric';
+        else if (/сантехн|кран|сифон|водоснабж|канализац|ванн/.test(txt)) resolvedSub = 'plumbing';
+      } else if (activeCategory === 'finish') {
+        if (/плитк|кафел|керамогранит|брусчатк/.test(txt)) resolvedSub = 'tiles';
+        else if (/обои|обоев|поклейк|маляр|покраск|шпаклев|шпатлев|штукатур|венецианк/.test(txt)) resolvedSub = 'wallpaper';
+        else if (/потолок|потолки|потолочн/.test(txt)) resolvedSub = 'ceilings';
+        else if (/паркет|ламинат|кварцвинил|стяжк/.test(txt)) resolvedSub = 'flooring';
+        else if (/двер|окн|окон|москит|стекл|замок|замк|жалюз|рольставн/.test(txt)) resolvedSub = 'doors';
+        else if (/мебел|сборк|столяр|перешив/.test(txt)) resolvedSub = 'furniture';
+      } else if (activeCategory === 'construction') {
+        if (/альпинист|высотн/.test(txt)) resolvedSub = 'climbing';
+        else if (/свар|навес|козырек|ворот|качел/.test(txt)) resolvedSub = 'welding';
+        else if (/мусор/.test(txt)) resolvedSub = 'waste';
+        else if (/стройк|постройк|каркас|фундамент|кровл|крыш|гидроизол/.test(txt)) resolvedSub = 'building';
+      } else if (activeCategory === 'auto') {
+        if (/акпп|коробк/.test(txt)) resolvedSub = 'gearbox';
+        else if (/автоэлектрик|диагност|автосервис|шиномонтаж/.test(txt)) resolvedSub = 'autodiag';
+        else if (/велосипед|вело|самокат/.test(txt)) resolvedSub = 'bike';
+        else if (/доставк|курьер|груз|перевоз|газел|минивен|эвакуатор|такси|трансфер|логистик/.test(txt)) resolvedSub = 'delivery';
+      } else if (activeCategory === 'home_care') {
+        if (/уборк|клининг|химчистк|мойка ковр/.test(txt)) resolvedSub = 'cleaning';
+        else if (/покос|трав|сад|участк|огород|спил/.test(txt)) resolvedSub = 'garden';
+        else if (/штор|пошив|шить|швея|портн|ателье/.test(txt)) resolvedSub = 'sewing';
+      } else if (activeCategory === 'lifestyle') {
+        if (/психолог|психотерап|коуч/.test(txt)) resolvedSub = 'psychology';
+        else if (/массаж|остеопат|мануальн|спа/.test(txt)) resolvedSub = 'massage';
+        else if (/лор|врач|терапевт|педиатр|стоматолог|зубн|медсестр/.test(txt)) resolvedSub = 'medical';
+        else if (/макияж|перманент|маникюр|педикюр|брови|ресниц|парикмахер|стрижк|косметолог|эпиляц|волос/.test(txt)) resolvedSub = 'beauty';
+      }
+    }
+    const matchesSub = (activeSubcategory === 'all') || (resolvedSub === activeSubcategory);
 
     // 3. Поиск по словам
     const matchesSearch = matchesQuery(m, searchWords);
