@@ -827,16 +827,19 @@ function renderMasters() {
   if (!listEl) return;
 
   const filtered = masters.filter(m => {
-    // 1. Проверка категории: сопоставляет системный ключ с русскими названиями
+    // 1. Проверка категории: если задан системный ключ из TAXONOMY — сверяем строго по нему
     let matchesCat = (activeCategory === 'all');
     if (!matchesCat) {
-      const allowedAliases = CATEGORY_ALIASES[activeCategory] || [activeCategory];
-      const masterCat = (m.category || '').toLowerCase();
-      const masterCatTitle = (m.category_title || '').toLowerCase();
-
-      matchesCat = allowedAliases.some(alias => 
-        masterCat.includes(alias) || masterCatTitle.includes(alias)
-      );
+      const masterCat = (m.category || '').trim().toLowerCase();
+      if (masterCat && TAXONOMY[masterCat]) {
+        matchesCat = (masterCat === activeCategory);
+      } else {
+        const allowedAliases = CATEGORY_ALIASES[activeCategory] || [activeCategory];
+        const masterCatTitle = (m.category_title || '').toLowerCase();
+        matchesCat = allowedAliases.some(alias => 
+          masterCat.includes(alias) || masterCatTitle.includes(alias)
+        );
+      }
     }
 
     // 2. Проверка подкатегории
@@ -876,6 +879,9 @@ function renderMasters() {
   }
   if (emptyEl) emptyEl.classList.add('hidden');
 
+  let topCatalogShown = false;
+  let topSectionShown = false;
+
   filtered.forEach(m => {
     const cleanPhone = (m.phone || '').replace(/[^0-9]/g, '');
     const waText = encodeURIComponent(`Здравствуйте, ${m.name}! Нашел ваш контакт в каталоге мастеров "Город Своих" (Гагра).`);
@@ -890,8 +896,10 @@ function renderMasters() {
 Суть проблемы: `);
     const complaintLink = `https://wa.me/79263949118?text=${complaintText}`;
 
-    const isContextTop = (activeCategory === 'all' && m.is_top_all);
-    const isCategoryPin = (activeCategory !== 'all' && m.is_pinned);
+    const isContextTop = (activeCategory === 'all' && !!m.is_top_all && !topCatalogShown);
+    if (isContextTop) topCatalogShown = true;
+    const isCategoryPin = (activeCategory !== 'all' && !!m.is_pinned && !topSectionShown);
+    if (isCategoryPin) topSectionShown = true;
 
     let borderClass = 'border-slate-200/90 bg-white';
     let promoBadge = '';
