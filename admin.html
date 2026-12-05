@@ -1418,6 +1418,47 @@
       if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
 
       try {
+        // Если карточка из masters.json (id вида json_...), переносим её в Supabase сразу в архив
+        if (String(id).startsWith('json_')) {
+          const item = (approvedMastersCache || []).find(x => String(x.id) === String(id));
+          if (!item) {
+            alert('Карточка не найдена. Нажмите «Обновить».');
+            return;
+          }
+          const catKey = resolveMasterCategoryKey(item);
+          const safeCat = MASTER_TAXONOMY[catKey] ? catKey : 'places';
+          const insertRes = await fetch(`${SUPABASE_URL}/rest/v1/masters`, {
+            method: 'POST',
+            headers: {
+              'apikey': SUPABASE_ANON_KEY,
+              'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+              'Content-Type': 'application/json',
+              'Prefer': 'return=minimal'
+            },
+            body: JSON.stringify({
+              name: item.name || name,
+              phone: item.phone || '',
+              city: item.city || 'Гагра',
+              category: safeCat,
+              category_title: item.category_title || MASTER_TAXONOMY[safeCat].title,
+              subcategory: item.subcategory || null,
+              subcategory_title: item.subcategory_title || null,
+              service: item.service || '',
+              social: item.social || null,
+              is_approved: true,
+              is_archived: true
+            })
+          });
+          if (insertRes.ok) {
+            if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+            loadApprovedMasters();
+          } else {
+            const err = await insertRes.json().catch(() => ({}));
+            alert('Ошибка переноса в архив: ' + (err.message || 'Сбой базы'));
+          }
+          return;
+        }
+
         const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/toggle_master_archive`, {
           method: 'POST',
           headers: {
@@ -1686,6 +1727,41 @@
       if (!confirm(`Точно удалить мастера "${name}" из базы каталога?`)) return;
       if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('rigid');
       try {
+        // Если карточка из masters.json (id вида json_...), скрываем её через запись-блокировку в Supabase
+        if (String(id).startsWith('json_')) {
+          const item = (approvedMastersCache || []).find(x => String(x.id) === String(id));
+          if (!item) {
+            alert('Карточка не найдена. Нажмите «Обновить».');
+            return;
+          }
+          const insertRes = await fetch(`${SUPABASE_URL}/rest/v1/masters`, {
+            method: 'POST',
+            headers: {
+              'apikey': SUPABASE_ANON_KEY,
+              'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+              'Content-Type': 'application/json',
+              'Prefer': 'return=minimal'
+            },
+            body: JSON.stringify({
+              name: item.name || name,
+              phone: item.phone || '',
+              city: item.city || 'Гагра',
+              category: 'places',
+              category_title: item.category_title || 'Удалён',
+              service: item.service || '',
+              is_approved: false,
+              is_archived: true
+            })
+          });
+          if (insertRes.ok) {
+            if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+            loadApprovedMasters();
+          } else {
+            alert('Не удалось скрыть карточку из JSON');
+          }
+          return;
+        }
+
         const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/delete_record`, {
           method: 'POST',
           headers: {
@@ -1693,7 +1769,7 @@
             'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
             'Content-Type': 'application/json'
           },
-          body: JSON.stringify({ table_name: 'masters', record_id: id, secret_pin: adminPin })
+          body: JSON.stringify({ table_name: 'masters', record_id: Number(id), secret_pin: adminPin })
         });
         if (res.ok) {
           if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
