@@ -252,6 +252,20 @@
       <button id="clearSearch" class="hidden absolute right-3.5 top-3 text-slate-400">✕</button>
     </div>
 
+    <!-- Фильтр по городам (мастера) -->
+    <div class="flex space-x-1.5 overflow-x-auto no-scrollbar pb-1.5 mb-2" id="masterCityBar">
+      <button onclick="setMasterCity('all')" data-city="all" class="master-city-chip active bg-slate-900 text-white text-xs font-semibold px-3 py-1.5 rounded-full whitespace-nowrap shadow-xs transition">Все города</button>
+      <button onclick="setMasterCity('Гагра')" data-city="Гагра" class="master-city-chip bg-white text-slate-700 border border-slate-200 text-xs font-medium px-3 py-1.5 rounded-full whitespace-nowrap transition">Гагра</button>
+      <button onclick="setMasterCity('Гудаута')" data-city="Гудаута" class="master-city-chip bg-white text-slate-700 border border-slate-200 text-xs font-medium px-3 py-1.5 rounded-full whitespace-nowrap transition">Гудаута</button>
+      <button onclick="setMasterCity('Пицунда')" data-city="Пицунда" class="master-city-chip bg-white text-slate-700 border border-slate-200 text-xs font-medium px-3 py-1.5 rounded-full whitespace-nowrap transition">Пицунда</button>
+      <button onclick="setMasterCity('Цандрипш')" data-city="Цандрипш" class="master-city-chip bg-white text-slate-700 border border-slate-200 text-xs font-medium px-3 py-1.5 rounded-full whitespace-nowrap transition">Цандрипш</button>
+      <button onclick="setMasterCity('Новый Афон')" data-city="Новый Афон" class="master-city-chip bg-white text-slate-700 border border-slate-200 text-xs font-medium px-3 py-1.5 rounded-full whitespace-nowrap transition">Новый Афон</button>
+      <button onclick="setMasterCity('Сухум')" data-city="Сухум" class="master-city-chip bg-white text-slate-700 border border-slate-200 text-xs font-medium px-3 py-1.5 rounded-full whitespace-nowrap transition">Сухум</button>
+      <button onclick="setMasterCity('Очамчыра')" data-city="Очамчыра" class="master-city-chip bg-white text-slate-700 border border-slate-200 text-xs font-medium px-3 py-1.5 rounded-full whitespace-nowrap transition">Очамчыра</button>
+      <button onclick="setMasterCity('Ткуарчал')" data-city="Ткуарчал" class="master-city-chip bg-white text-slate-700 border border-slate-200 text-xs font-medium px-3 py-1.5 rounded-full whitespace-nowrap transition">Ткуарчал</button>
+      <button onclick="setMasterCity('Гал')" data-city="Гал" class="master-city-chip bg-white text-slate-700 border border-slate-200 text-xs font-medium px-3 py-1.5 rounded-full whitespace-nowrap transition">Гал</button>
+    </div>
+
         <!-- Уровень 1: Макро-фильтры -->
     <div class="flex space-x-1.5 overflow-x-auto no-scrollbar pb-1 mb-2" id="macroBar">
       <button data-cat="all" class="macro-btn active bg-slate-900 text-white text-xs font-medium px-3.5 py-1.5 rounded-full whitespace-nowrap shadow-xs">
@@ -1041,7 +1055,7 @@
   </div>
 
     <!-- ==================== СКРИПТ ПРИЛОЖЕНИЯ ==================== -->
-             <script src="js/app.js?v=3.7"></script>
+             <script src="js/app.js?v=3.8"></script>
 
 </body>
 </html>
