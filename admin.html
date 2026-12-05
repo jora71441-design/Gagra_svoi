@@ -1706,21 +1706,42 @@
       }
     }
 
+    const ADMIN_CATEGORY_ALIASES = {
+      appliances: ['appliances', 'техника', 'ремонт техники', 'бытовая техника'],
+      engineering: ['engineering', 'сантехника', 'электрика', 'сантехника / свет', 'сантехника и электрика', 'отопление', 'котл'],
+      finish: ['finish', 'отделка', 'ремонт и стройка', 'отделка и ремонт', 'отделка / ремонт'],
+      construction: ['construction', 'строительство', 'сварка', 'стройка / сварка', 'стройка'],
+      auto: ['auto', 'авто', 'доставка', 'авто / доставка', 'автосервис', 'транспорт и логистика', 'транспорт', 'грузоперевоз'],
+      home_care: ['home_care', 'дом и быт', 'уборка', 'клининг', 'сад', 'шторы'],
+      lifestyle: ['lifestyle', 'здоровье и красота', 'быт и здоровье', 'быт / здоровье', 'быт', 'здоровье', 'красота и уход', 'красота', 'уход', 'макияж', 'массаж', 'врач'],
+      education: ['education', 'обучение и хобби', 'обучение', 'хобби', 'репетитор'],
+      events: ['events', 'праздники', 'фото и видео', 'декор', 'ведущ'],
+      places: ['places', 'полезные места', 'полезное место', 'торговля', 'бизнес', 'кафе', 'ресторан']
+    };
+
     function resolveMasterCategoryKey(item) {
-      if (!item) return 'places';
+      if (!item) return 'unknown';
       const rawCat = String(item.category || '').trim().toLowerCase();
       if (rawCat && MASTER_TAXONOMY[rawCat]) return rawCat;
-      if (item.category_title) {
-        const lowerTitle = String(item.category_title).toLowerCase();
+
+      const lowerTitle = String(item.category_title || '').trim().toLowerCase();
+      const combined = `${rawCat} ${lowerTitle}`.trim();
+
+      if (lowerTitle) {
         const found = Object.entries(MASTER_TAXONOMY).find(([k, v]) =>
           v.title.toLowerCase().includes(lowerTitle) ||
           lowerTitle.includes(v.title.replace(/^[^\s]+\s/, '').toLowerCase())
         );
         if (found) return found[0];
-        if (lowerTitle.includes('ремонт и стройка') || lowerTitle.includes('отделк')) return 'finish';
-        if (lowerTitle.includes('стройк') || lowerTitle.includes('сварк')) return 'construction';
       }
-      return 'places';
+
+      for (const [key, aliases] of Object.entries(ADMIN_CATEGORY_ALIASES)) {
+        if (aliases.some(alias => combined.includes(alias))) {
+          return key;
+        }
+      }
+
+      return 'unknown';
     }
 
     async function callToggleMasterStatusRpc(masterId, actionType) {
