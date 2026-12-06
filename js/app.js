@@ -197,7 +197,7 @@ function navigateTo(route) {
 
 function applyRoute() {
   const hash = window.location.hash.replace('#', '');
-  currentRoute = ['masters', 'jobs', 'rent', 'helps'].includes(hash) ? hash : 'hub';
+  currentRoute = ['masters', 'jobs', 'rent', 'helps', 'gifts'].includes(hash) ? hash : 'hub';
 
   const isHub = (currentRoute === 'hub');
 
@@ -207,6 +207,7 @@ function applyRoute() {
   const vJobs = document.getElementById('view-jobs');
   const vRent = document.getElementById('view-rent');
   const vHelps = document.getElementById('view-helps');
+  const vGifts = document.getElementById('view-gifts');
 
   if (vHub) vHub.classList.toggle('hidden', !isHub);
   if (vHeader) vHeader.classList.toggle('hidden', isHub);
@@ -214,6 +215,7 @@ function applyRoute() {
   if (vJobs) vJobs.classList.toggle('hidden', currentRoute !== 'jobs');
   if (vRent) vRent.classList.toggle('hidden', currentRoute !== 'rent');
   if (vHelps) vHelps.classList.toggle('hidden', currentRoute !== 'helps');
+  if (vGifts) vGifts.classList.toggle('hidden', currentRoute !== 'gifts');
 
   const titleEl = document.getElementById('innerHeaderTitle');
   const actionBtn = document.getElementById('innerHeaderActionBtn');
@@ -235,6 +237,10 @@ function applyRoute() {
       titleEl.textContent = 'Город Своих помогает';
       actionBtn.className = "text-xs font-bold text-teal-800 bg-teal-50 px-2.5 py-1.5 rounded-xl border border-teal-200 hover:bg-teal-100 transition";
       actionBtn.textContent = '+ Инициатива';
+    } else if (currentRoute === 'gifts') {
+      titleEl.textContent = 'Твои подарки';
+      actionBtn.className = "text-xs font-bold text-amber-800 bg-amber-50 px-2.5 py-1.5 rounded-xl border border-amber-300 hover:bg-amber-100 transition";
+      actionBtn.textContent = '+ Подарок';
     }
   }
 
@@ -243,6 +249,8 @@ function applyRoute() {
     renderRent();
   } else if (currentRoute === 'helps') {
     renderHelps();
+  } else if (currentRoute === 'gifts') {
+    renderGifts();
   }
 
   window.scrollTo(0, 0);
@@ -351,6 +359,9 @@ async function loadData() {
     await loadHelpsFromChatFile();
   }
   renderHelps('all');
+
+  // 5. Загрузка подарков и скидок от партнёров
+  loadGiftsData();
 }
 
 async function loadHelpsFromChatFile() {
@@ -1382,6 +1393,11 @@ function openModal(target) {
 }
 
 function openContextModal() {
+  if (currentRoute === 'gifts') {
+    const text = encodeURIComponent('Здравствуйте, Рината! Хочу разместить подарок/скидку для жителей в разделе «Твои подарки» на портале «Город Своих».');
+    window.open(`https://t.me/rinata_tibay?text=${text}`, '_blank');
+    return;
+  }
   openModal(currentRoute);
 }
 
@@ -1755,6 +1771,250 @@ async function submitHelpsForm(e) {
   const rinataPhone = "79263949118";
   closeModal();
   window.location.href = `https://api.whatsapp.com/send?phone=${rinataPhone}&text=` + encodeURIComponent(text);
+}
+
+// ==================== ТВОИ ПОДАРКИ И СКИДКИ (SUPABASE: gifts) ====================
+
+const GIFT_CATEGORIES = {
+  food: '☕ Еда и кофе',
+  masters: '🛠 Мастера',
+  beauty: '🌿 Красота и здоровье',
+  shop: '🛍 Магазины и отдых'
+};
+
+let giftsData = [];
+let giftsLoaded = false;
+let giftCityFilter = 'all';
+let giftCatFilter = 'all';
+
+function escapeGiftHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function updateHubGiftsBadge() {
+  const label = document.getElementById('hubGiftsBtnLabel');
+  if (!label) return;
+  const count = giftsData.length;
+  label.textContent = count > 0 ? `Подарки • ${count}` : 'Подарки';
+}
+
+async function loadGiftsData() {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/gifts?select=*&is_active=eq.true&order=is_top.desc,id.desc`, {
+      headers: sbHeaders
+    });
+    if (res.ok) {
+      const rows = await res.json();
+      giftsData = Array.isArray(rows) ? rows : [];
+    }
+  } catch (e) {
+    console.warn('Ошибка загрузки подарков из Supabase:', e);
+  }
+  giftsLoaded = true;
+  updateHubGiftsBadge();
+  if (currentRoute === 'gifts') {
+    renderGifts();
+  }
+}
+
+function setGiftCity(city) {
+  giftCityFilter = city;
+  document.querySelectorAll('.gift-city-chip').forEach(btn => {
+    const isActive = btn.dataset.city === city;
+    btn.className = isActive
+      ? 'gift-city-chip active bg-slate-900 text-white text-xs font-semibold px-3 py-1.5 rounded-full whitespace-nowrap shadow-xs transition'
+      : 'gift-city-chip bg-white text-slate-700 border border-slate-200 text-xs font-medium px-3 py-1.5 rounded-full whitespace-nowrap transition';
+  });
+  renderGifts();
+}
+
+function setGiftCategory(cat) {
+  giftCatFilter = cat;
+  document.querySelectorAll('.gift-cat-chip').forEach(btn => {
+    const isActive = btn.dataset.cat === cat;
+    btn.className = isActive
+      ? 'gift-cat-chip active bg-amber-600 text-white text-xs font-semibold px-3.5 py-1.5 rounded-full whitespace-nowrap shadow-xs transition'
+      : 'gift-cat-chip bg-white text-slate-700 border border-slate-200 text-xs font-medium px-3.5 py-1.5 rounded-full whitespace-nowrap transition';
+  });
+  renderGifts();
+}
+
+function trackGiftClick(id) {
+  if (!id) return;
+  fetch(`${SUPABASE_URL}/rest/v1/rpc/increment_gift_clicks`, {
+    method: 'POST',
+    headers: sbHeaders,
+    body: JSON.stringify({ gift_id: Number(id) })
+  }).catch(() => {});
+}
+
+function openGiftCoupon(id) {
+  const item = giftsData.find(g => String(g.id) === String(id));
+  if (!item) return;
+
+  trackGiftClick(item.id);
+
+  const modal = document.getElementById('giftCouponModal');
+  if (!modal) return;
+
+  document.getElementById('couponPartnerName').textContent = `${item.partner_name || 'Партнёр'} • ${item.city || 'Гагра'}`;
+  document.getElementById('couponBenefitText').textContent = item.benefit || 'Подарок';
+  document.getElementById('couponDescText').textContent = item.description || '';
+  document.getElementById('couponCodeText').textContent = (item.promo_code || 'СВОИ').toUpperCase();
+  document.getElementById('couponValidText').textContent = item.valid_until || 'Постоянно';
+
+  const condWrap = document.getElementById('couponConditionsWrap');
+  const condText = document.getElementById('couponConditionsText');
+  if (item.conditions && item.conditions.trim()) {
+    condWrap.classList.remove('hidden');
+    condText.textContent = item.conditions.trim();
+  } else {
+    condWrap.classList.add('hidden');
+  }
+
+  const addrWrap = document.getElementById('couponAddressWrap');
+  const addrText = document.getElementById('couponAddressText');
+  if (item.address && item.address.trim()) {
+    addrWrap.classList.remove('hidden');
+    addrText.textContent = item.address.trim();
+  } else {
+    addrWrap.classList.add('hidden');
+  }
+
+  const waBtn = document.getElementById('couponWaBtn');
+  const cleanPhone = (item.phone || '').replace(/[^0-9]/g, '');
+  if (cleanPhone.length >= 7) {
+    const waMsg = encodeURIComponent(`Здравствуйте! Я с портала «Город Своих», хочу воспользоваться подарком: «${item.benefit}» (${item.partner_name}).`);
+    waBtn.href = `https://wa.me/${cleanPhone}?text=${waMsg}`;
+    waBtn.classList.remove('hidden');
+  } else {
+    waBtn.classList.add('hidden');
+  }
+
+  modal.classList.remove('hidden');
+}
+
+function closeGiftCoupon() {
+  const modal = document.getElementById('giftCouponModal');
+  if (modal) modal.classList.add('hidden');
+}
+
+function renderGifts() {
+  if (!giftsLoaded) {
+    loadGiftsData();
+    return;
+  }
+
+  const container = document.getElementById('giftsContainer');
+  const countEl = document.getElementById('giftsCountDisplay');
+  if (!container) return;
+
+  const filtered = giftsData.filter(item => {
+    if (giftCityFilter !== 'all') {
+      const itemCity = (item.city || 'Гагра').toLowerCase();
+      const target = giftCityFilter.toLowerCase();
+      const isAllAbkhazia = itemCity.includes('всей абхаз') || itemCity.includes('вся абхаз');
+      if (!isAllAbkhazia && !itemCity.includes(target)) return false;
+    }
+    if (giftCatFilter !== 'all' && item.category !== giftCatFilter) {
+      return false;
+    }
+    return true;
+  });
+
+  if (countEl) countEl.textContent = filtered.length;
+
+  if (filtered.length === 0) {
+    container.innerHTML = `
+      <div class="bg-white rounded-3xl p-7 text-center border border-slate-200 shadow-xs">
+        <span class="text-3xl">🎁</span>
+        <p class="text-sm font-bold text-slate-800 mt-2">В этой категории подарков пока нет</p>
+        <p class="text-xs text-slate-500 mt-1">Попробуйте выбрать «Все города» или другую вкладку — мы регулярно добавляем новые бонусы.</p>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = filtered.map(item => {
+    const catLabel = GIFT_CATEGORIES[item.category] || '🎁 Подарок';
+    const isTop = !!item.is_top;
+    const borderCls = isTop
+      ? 'border-amber-400 ring-2 ring-amber-300/60 bg-amber-50/15'
+      : 'border-slate-200 bg-white';
+
+    const cleanPhone = (item.phone || '').replace(/[^0-9]/g, '');
+    const waMsg = encodeURIComponent(`Здравствуйте! Я с портала «Город Своих», хочу воспользоваться подарком: «${item.benefit}» (${item.partner_name}).`);
+    const waLink = cleanPhone.length >= 7 ? `https://wa.me/${cleanPhone}?text=${waMsg}` : '';
+
+    const claimType = item.claim_type || (waLink ? 'whatsapp' : 'coupon');
+    let actionHtml = '';
+
+    if (claimType === 'both' && waLink) {
+      actionHtml = `
+        <div class="grid grid-cols-2 gap-2 pt-2.5 border-t border-slate-100">
+          <button onclick="openGiftCoupon(${item.id})"
+                  class="bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold py-2.5 px-3 rounded-2xl transition shadow-xs active:scale-95">
+            🎟 Купон
+          </button>
+          <a href="${waLink}" target="_blank" onclick="trackGiftClick(${item.id})"
+             class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2.5 px-3 rounded-2xl transition shadow-xs text-center active:scale-95">
+            WhatsApp ↗
+          </a>
+        </div>
+      `;
+    } else if (claimType === 'coupon' || !waLink) {
+      actionHtml = `
+        <div class="pt-2.5 border-t border-slate-100">
+          <button onclick="openGiftCoupon(${item.id})"
+                  class="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-xs font-extrabold py-2.5 px-4 rounded-2xl transition shadow-xs active:scale-95">
+            🎟 Показать купон
+          </button>
+        </div>
+      `;
+    } else {
+      actionHtml = `
+        <div class="pt-2.5 border-t border-slate-100">
+          <a href="${waLink}" target="_blank" onclick="trackGiftClick(${item.id})"
+             class="w-full flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold py-2.5 px-4 rounded-2xl transition shadow-xs active:scale-95">
+            <span>Забрать в WhatsApp</span>
+            <span>↗</span>
+          </a>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="${borderCls} rounded-3xl p-4 border shadow-xs transition space-y-2.5">
+        <div class="flex items-start justify-between gap-2">
+          <div class="space-y-1">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[10px] font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md">${escapeGiftHtml(catLabel)}</span>
+              <span class="text-[10px] font-semibold bg-slate-50 text-slate-500 border border-slate-200/80 px-2 py-0.5 rounded-md">📍 ${escapeGiftHtml(item.city || 'Гагра')}</span>
+              ${isTop ? '<span class="text-[10px] font-black bg-gradient-to-r from-amber-500 to-rose-500 text-white px-2 py-0.5 rounded-md shadow-2xs">🔥 Подарок недели</span>' : ''}
+            </div>
+            <h3 class="text-base font-bold text-slate-900 leading-snug">${escapeGiftHtml(item.partner_name)}</h3>
+          </div>
+          <span class="shrink-0 text-xs font-black bg-gradient-to-r from-amber-500 to-orange-500 text-white px-2.5 py-1 rounded-xl shadow-xs whitespace-nowrap">
+            ${escapeGiftHtml(item.benefit)}
+          </span>
+        </div>
+
+        ${item.description ? `<p class="text-xs text-slate-700 leading-relaxed">${escapeGiftHtml(item.description)}</p>` : ''}
+
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+          ${item.conditions ? `<span>📌 ${escapeGiftHtml(item.conditions)}</span>` : ''}
+          ${item.address ? `<span>🗺 ${escapeGiftHtml(item.address)}</span>` : ''}
+          <span>⏳ ${escapeGiftHtml(item.valid_until || 'Постоянно')}</span>
+        </div>
+
+        ${actionHtml}
+      </div>
+    `;
+  }).join('');
 }
 
 // ==================== ИНИЦИАЛИЗАЦИЯ И СЛУШАТЕЛИ ====================
