@@ -95,6 +95,7 @@
       <div id="mastersCatalogControls" class="hidden space-y-2">
         <input type="text" id="promosSearchInput" oninput="filterPromosList()" placeholder="🔍 Поиск мастера по имени, телефону или услуге..." 
                class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-2xs">
+        <div id="promosCityChips" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
         <div id="promosCategoryChips" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
       </div>
     </div>
@@ -388,7 +389,7 @@
         titleEl.textContent = sub === 'pending' ? 'Заявки мастеров' : (sub === 'archive' ? 'Архив мастеров' : 'Мастера на сайте и Топ');
       }
 
-      if (sub === 'archive') promosCategoryFilter = 'all';
+      if (sub === 'archive') { promosCategoryFilter = 'all'; promosCityFilter = 'all'; }
       if (sub === 'pending') loadPending('masters');
       else loadApprovedMasters();
     }
@@ -1307,6 +1308,39 @@
 
     let promosSubTab = 'active'; // 'active' | 'archive'
     let promosCategoryFilter = 'all'; // 'all' | 'top' | category key
+    let promosCityFilter = 'all'; // 'all' | city name
+
+    const ADMIN_CITIES = [
+      { key: 'all', label: 'Все города' },
+      { key: 'Гагра', label: 'Гагра' },
+      { key: 'Гудаута', label: 'Гудаута' },
+      { key: 'Пицунда', label: 'Пицунда' },
+      { key: 'Цандрипш', label: 'Цандрипш' },
+      { key: 'Новый Афон', label: 'Новый Афон' },
+      { key: 'Сухум', label: 'Сухум' },
+      { key: 'Очамчыра', label: 'Очамчыра' },
+      { key: 'Ткуарчал', label: 'Ткуарчал' },
+      { key: 'Гал', label: 'Гал' }
+    ];
+
+    function renderPromosCityChips() {
+      const container = document.getElementById('promosCityChips');
+      if (!container) return;
+
+      container.innerHTML = ADMIN_CITIES.map(it => {
+        const isActive = promosCityFilter === it.key;
+        const cls = isActive
+          ? 'bg-emerald-700 text-white font-bold shadow-xs'
+          : 'bg-white text-slate-600 border border-slate-200 font-semibold hover:bg-slate-50';
+        return `<button onclick="setPromosCityFilter('${it.key}')" class="${cls} px-2.5 py-1 rounded-full text-[11px] whitespace-nowrap transition active:scale-95">${it.label}</button>`;
+      }).join('');
+    }
+
+    function setPromosCityFilter(cityKey) {
+      promosCityFilter = cityKey;
+      renderPromosCityChips();
+      filterPromosList();
+    }
 
     function renderPromosCategoryChips() {
       const container = document.getElementById('promosCategoryChips');
@@ -1408,6 +1442,7 @@
 
         currentMastersCache = merged;
         approvedMastersCache = merged;
+        renderPromosCityChips();
         renderPromosCategoryChips();
         filterPromosList();
       } catch (e) {
@@ -1496,6 +1531,17 @@
       list.innerHTML = '';
 
       const filtered = approvedMastersCache.filter(m => {
+        if (promosCityFilter !== 'all') {
+          const targetCity = promosCityFilter.toLowerCase();
+          const citiesArr = Array.isArray(m.cities) && m.cities.length > 0
+            ? m.cities
+            : (m.city ? String(m.city).split(',').map(s => s.trim()).filter(Boolean) : ['Гагра']);
+          const joined = citiesArr.join(' ').toLowerCase();
+          const matchesCity = joined.includes('всей абхаз') || joined.includes('вся абхаз') ||
+                              citiesArr.some(c => c.toLowerCase().includes(targetCity));
+          if (!matchesCity) return false;
+        }
+
         if (promosCategoryFilter === 'top') {
           if (!m.is_leader && !m.is_top_all && !m.is_pinned) return false;
         } else if (promosCategoryFilter !== 'all') {
@@ -1681,7 +1727,7 @@
               </div>
               <h3 class="text-base font-bold text-slate-900 mt-1">${m.name}</h3>
             </div>
-            <span class="text-[11px] font-mono text-slate-500">${m.city || 'Гагра'}</span>
+            <span class="text-[11px] font-mono text-slate-500 text-right">${Array.isArray(m.cities) && m.cities.length ? m.cities.join(', ') : (m.city || 'Гагра')}</span>
           </div>
           <p class="text-xs text-slate-600 leading-relaxed">${m.service}</p>
           ${m.social ? `<p class="text-[11px] text-blue-700 font-medium">🔗 ${m.social}</p>` : ''}
