@@ -31,15 +31,23 @@
           </div>
         </div>
 
-        <!-- Кнопка «Поделиться» -->
-        <button onclick="sharePortal()" 
-                class="flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold py-2 px-3 rounded-2xl border border-slate-200 shadow-2xs active:scale-95 transition shrink-0" 
-                title="Поделиться порталом">
-          <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
-          </svg>
-          <span class="text-[11px]">Поделиться</span>
-        </button>
+        <!-- Кнопки справа: Поделиться + Твои подарки -->
+        <div class="flex flex-col items-end gap-1.5 shrink-0">
+          <button onclick="sharePortal()" 
+                  class="flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold py-1.5 px-3 rounded-2xl border border-slate-200 shadow-2xs active:scale-95 transition" 
+                  title="Поделиться порталом">
+            <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
+            </svg>
+            <span class="text-[11px]">Поделиться</span>
+          </button>
+          <button onclick="navigateTo('gifts')" id="hubGiftsBtn"
+                  class="flex items-center gap-1 bg-gradient-to-r from-amber-50 to-orange-50 hover:from-amber-100 hover:to-orange-100 text-amber-900 text-[11px] font-extrabold py-1.5 px-3 rounded-2xl border border-amber-300/90 shadow-2xs active:scale-95 transition"
+                  title="Твои подарки и скидки от портала">
+            <span>🎁</span>
+            <span id="hubGiftsBtnLabel">Подарки</span>
+          </button>
+        </div>
       </div>
 
       <!-- Компактное описание портала -->
@@ -677,6 +685,122 @@
     </div>
   </section>
   
+  <!-- ==================== 6. ПРОФИЛЬ: ТВОИ ПОДАРКИ И СКИДКИ ==================== -->
+  <section id="view-gifts" class="hidden max-w-md mx-auto w-full px-4 pt-3 flex-1 pb-6">
+
+    <!-- Главный баннер подарков -->
+    <div class="bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 rounded-3xl p-5 text-white shadow-md mb-4 border border-amber-400/40">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <span class="text-[10px] uppercase font-black tracking-wider bg-white/20 backdrop-blur-xs px-2.5 py-0.5 rounded-full border border-white/20">
+          Бонусы для своих
+        </span>
+        <span class="text-[11px] text-amber-50 font-semibold">
+          Бесплатно
+        </span>
+      </div>
+      <h2 class="text-lg font-black mt-1 leading-tight text-white drop-shadow-xs">
+        🎁 Твои подарки и скидки
+      </h2>
+      <p class="text-xs text-amber-50 mt-1.5 leading-relaxed">
+        Специальные предложения от мастеров, кафе и партнёров «Города Своих». Выбирай подарок и забирай в 1 клик.
+      </p>
+    </div>
+
+    <!-- Фильтр по городам -->
+    <div class="flex space-x-1.5 overflow-x-auto no-scrollbar pb-1.5 mb-2" id="giftCityBar">
+      <button onclick="setGiftCity('all')" data-city="all" class="gift-city-chip active bg-slate-900 text-white text-xs font-semibold px-3 py-1.5 rounded-full whitespace-nowrap shadow-xs transition">Все города</button>
+      <button onclick="setGiftCity('Гагра')" data-city="Гагра" class="gift-city-chip bg-white text-slate-700 border border-slate-200 text-xs font-medium px-3 py-1.5 rounded-full whitespace-nowrap transition">Гагра</button>
+      <button onclick="setGiftCity('Гудаута')" data-city="Гудаута" class="gift-city-chip bg-white text-slate-700 border border-slate-200 text-xs font-medium px-3 py-1.5 rounded-full whitespace-nowrap transition">Гудаута</button>
+      <button onclick="setGiftCity('Пицунда')" data-city="Пицунда" class="gift-city-chip bg-white text-slate-700 border border-slate-200 text-xs font-medium px-3 py-1.5 rounded-full whitespace-nowrap transition">Пицунда</button>
+      <button onclick="setGiftCity('Цандрипш')" data-city="Цандрипш" class="gift-city-chip bg-white text-slate-700 border border-slate-200 text-xs font-medium px-3 py-1.5 rounded-full whitespace-nowrap transition">Цандрипш</button>
+      <button onclick="setGiftCity('Новый Афон')" data-city="Новый Афон" class="gift-city-chip bg-white text-slate-700 border border-slate-200 text-xs font-medium px-3 py-1.5 rounded-full whitespace-nowrap transition">Новый Афон</button>
+      <button onclick="setGiftCity('Сухум')" data-city="Сухум" class="gift-city-chip bg-white text-slate-700 border border-slate-200 text-xs font-medium px-3 py-1.5 rounded-full whitespace-nowrap transition">Сухум</button>
+      <button onclick="setGiftCity('Очамчыра')" data-city="Очамчыра" class="gift-city-chip bg-white text-slate-700 border border-slate-200 text-xs font-medium px-3 py-1.5 rounded-full whitespace-nowrap transition">Очамчыра</button>
+      <button onclick="setGiftCity('Ткуарчал')" data-city="Ткуарчал" class="gift-city-chip bg-white text-slate-700 border border-slate-200 text-xs font-medium px-3 py-1.5 rounded-full whitespace-nowrap transition">Ткуарчал</button>
+      <button onclick="setGiftCity('Гал')" data-city="Гал" class="gift-city-chip bg-white text-slate-700 border border-slate-200 text-xs font-medium px-3 py-1.5 rounded-full whitespace-nowrap transition">Гал</button>
+    </div>
+
+    <!-- Фильтр по категориям подарков -->
+    <div class="flex space-x-1.5 overflow-x-auto no-scrollbar pb-1 mb-3" id="giftCatBar">
+      <button onclick="setGiftCategory('all')" data-cat="all" class="gift-cat-chip active bg-amber-600 text-white text-xs font-semibold px-3.5 py-1.5 rounded-full whitespace-nowrap shadow-xs transition">Все</button>
+      <button onclick="setGiftCategory('food')" data-cat="food" class="gift-cat-chip bg-white text-slate-700 border border-slate-200 text-xs font-medium px-3.5 py-1.5 rounded-full whitespace-nowrap transition">☕ Еда и кофе</button>
+      <button onclick="setGiftCategory('masters')" data-cat="masters" class="gift-cat-chip bg-white text-slate-700 border border-slate-200 text-xs font-medium px-3.5 py-1.5 rounded-full whitespace-nowrap transition">🛠 Мастера</button>
+      <button onclick="setGiftCategory('beauty')" data-cat="beauty" class="gift-cat-chip bg-white text-slate-700 border border-slate-200 text-xs font-medium px-3.5 py-1.5 rounded-full whitespace-nowrap transition">🌿 Красота и здоровье</button>
+      <button onclick="setGiftCategory('shop')" data-cat="shop" class="gift-cat-chip bg-white text-slate-700 border border-slate-200 text-xs font-medium px-3.5 py-1.5 rounded-full whitespace-nowrap transition">🛍 Магазины и отдых</button>
+    </div>
+
+    <!-- Инфо-строка -->
+    <div class="flex justify-between items-center mb-3 px-1 text-[11px] text-slate-500">
+      <span>Доступно подарков: <strong id="giftsCountDisplay" class="text-slate-800">0</strong></span>
+      <span class="text-amber-700 font-semibold">Обновляется еженедельно</span>
+    </div>
+
+    <!-- Список карточек подарков -->
+    <div class="space-y-3" id="giftsContainer"></div>
+
+    <!-- Блок для партнёров -->
+    <div class="mt-6 mb-2 p-4 rounded-3xl bg-slate-900 text-white shadow-xs border border-slate-800">
+      <div>
+        <span class="inline-block text-[10px] uppercase tracking-wider font-extrabold text-amber-400 bg-amber-400/10 border border-amber-400/20 px-2 py-0.5 rounded-md mb-1.5">
+          Для бизнеса и мастеров
+        </span>
+        <h4 class="text-sm font-bold leading-snug">Хотите разместить свой подарок?</h4>
+        <p class="text-[11px] text-slate-300 mt-1 leading-relaxed">
+          Подарите скидку или бонус жителям — мы разместим вашу карточку здесь и приведём новых клиентов из сообщества
+        </p>
+      </div>
+      <a href="https://t.me/rinata_tibay?text=Здравствуйте,%20Рината!%20Хочу%20разместить%20подарок/скидку%20для%20жителей%20в%20разделе%20«Твои%20подарки»%20на%20портале%20«Город%20Своих»." 
+         target="_blank" 
+         class="mt-3 flex items-center justify-center gap-1.5 w-full bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-slate-950 text-xs font-black py-2.5 px-4 rounded-2xl transition shadow-xs active:scale-95">
+        <span>Стать партнёром</span>
+        <span>→</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- МОДАЛКА КУПОНА ПОДАРКА -->
+  <div id="giftCouponModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4" onclick="closeGiftCoupon()">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-4 relative overflow-hidden" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <img src="Logo.jpg" alt="Город Своих" class="w-8 h-8 rounded-xl object-cover border border-slate-200">
+          <div>
+            <p class="text-[10px] font-black uppercase tracking-wider text-amber-700">Подарок для своих</p>
+            <p class="text-xs font-bold text-slate-900 leading-tight" id="couponPartnerName">Партнёр</p>
+          </div>
+        </div>
+        <button onclick="closeGiftCoupon()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold text-sm flex items-center justify-center">✕</button>
+      </div>
+
+      <div class="bg-gradient-to-br from-amber-500 via-orange-500 to-rose-500 rounded-2xl p-5 text-center text-white shadow-inner">
+        <p class="text-[11px] uppercase tracking-widest font-bold text-amber-100">Ваша выгода</p>
+        <p class="text-3xl font-black mt-1 tracking-tight drop-shadow-xs" id="couponBenefitText">−10%</p>
+        <p class="text-xs text-white/95 mt-2 leading-snug" id="couponDescText"></p>
+      </div>
+
+      <div class="bg-slate-50 border-2 border-dashed border-amber-300 rounded-2xl p-3 text-center">
+        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Покажите экран или назовите код</p>
+        <p class="text-xl font-black tracking-widest text-slate-900 mt-0.5 font-mono" id="couponCodeText">СВОИ</p>
+      </div>
+
+      <div class="space-y-1 text-xs text-slate-600">
+        <p id="couponConditionsWrap" class="hidden"><span class="font-bold text-slate-800">Условия:</span> <span id="couponConditionsText"></span></p>
+        <p id="couponAddressWrap" class="hidden"><span class="font-bold text-slate-800">Адрес:</span> <span id="couponAddressText"></span></p>
+        <p class="text-[11px] text-slate-400 pt-1">⏳ Действует: <span id="couponValidText" class="font-semibold text-slate-600">Постоянно</span></p>
+      </div>
+
+      <div class="space-y-2 pt-1">
+        <a id="couponWaBtn" href="#" target="_blank"
+           class="hidden w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-3 px-4 rounded-2xl transition flex items-center justify-center gap-1.5 shadow-xs">
+          <span>Забронировать / написать в WhatsApp ↗</span>
+        </a>
+        <button onclick="closeGiftCoupon()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs py-2.5 px-4 rounded-2xl transition">
+          Закрыть
+        </button>
+      </div>
+    </div>
+  </div>
+
 <!-- ==================== ЕДИНЫЙ ПОДВАЛ ДЛЯ ВСЕХ СТРАНИЦ ==================== -->
   <footer class="max-w-md mx-auto py-8 text-center text-xs text-slate-400">
     <p>© Город Своих • Независимое городское сообщество</p>
@@ -1055,7 +1179,7 @@
   </div>
 
     <!-- ==================== СКРИПТ ПРИЛОЖЕНИЯ ==================== -->
-             <script src="js/app.js?v=3.9"></script>
+             <script src="js/app.js?v=4.0"></script>
 
 </body>
 </html>
