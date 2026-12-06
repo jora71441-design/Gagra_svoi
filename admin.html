@@ -217,26 +217,18 @@
                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
       </div>
 
-      <div class="grid grid-cols-2 gap-2">
-        <div>
-          <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Телефон</label>
-          <input type="tel" id="editMasterPhone" placeholder="+7 940 ..." 
-                 class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+      <div>
+        <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Телефон</label>
+        <input type="tel" id="editMasterPhone" placeholder="+7 940 ..." 
+               class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-1">
+          <label class="block text-[11px] font-bold text-slate-700 uppercase">Города выезда</label>
+          <span class="text-[10px] text-slate-400 font-medium">можно выбрать несколько</span>
         </div>
-        <div>
-          <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Город</label>
-          <select id="editMasterCity" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-xs text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
-            <option value="Гагра">Гагра</option>
-            <option value="Цандрипш">Цандрипш</option>
-            <option value="Пицунда">Пицунда</option>
-            <option value="Гудаута">Гудаута</option>
-            <option value="Новый Афон">Новый Афон</option>
-            <option value="Сухум">Сухум</option>
-            <option value="Ткуарчал">Ткуарчал</option>
-            <option value="Очамчыра">Очамчыра</option>
-            <option value="Гал">Гал</option>
-          </select>
-        </div>
+        <div id="editMasterCitiesBox" class="flex flex-wrap gap-1.5"></div>
       </div>
 
       <div class="grid grid-cols-2 gap-2">
@@ -1099,6 +1091,43 @@
       }
     }
 
+    const EDIT_MASTER_CITIES = [
+      'Гагра', 'Гудаута', 'Пицунда', 'Цандрипш', 'Новый Афон',
+      'Сухум', 'Очамчыра', 'Ткуарчал', 'Гал', 'По всей Абхазии'
+    ];
+    let selectedEditMasterCities = ['Гагра'];
+
+    function renderEditMasterCities() {
+      const box = document.getElementById('editMasterCitiesBox');
+      if (!box) return;
+      box.innerHTML = EDIT_MASTER_CITIES.map(city => {
+        const isSelected = selectedEditMasterCities.includes(city);
+        const isAll = city === 'По всей Абхазии';
+        const cls = isSelected
+          ? (isAll
+              ? 'bg-amber-600 text-white border-amber-600 font-bold shadow-xs'
+              : 'bg-emerald-600 text-white border-emerald-600 font-bold shadow-xs')
+          : 'bg-slate-50 text-slate-700 border-slate-200 font-medium hover:bg-slate-100';
+        return `<button type="button" onclick="toggleEditMasterCity('${city}')" class="${cls} border px-2.5 py-1 rounded-full text-[11px] transition active:scale-95">${isSelected ? '✓ ' : ''}${city}</button>`;
+      }).join('');
+    }
+
+    function toggleEditMasterCity(city) {
+      if (city === 'По всей Абхазии') {
+        selectedEditMasterCities = ['По всей Абхазии'];
+      } else {
+        selectedEditMasterCities = selectedEditMasterCities.filter(c => c !== 'По всей Абхазии');
+        if (selectedEditMasterCities.includes(city)) {
+          if (selectedEditMasterCities.length > 1) {
+            selectedEditMasterCities = selectedEditMasterCities.filter(c => c !== city);
+          }
+        } else {
+          selectedEditMasterCities.push(city);
+        }
+      }
+      renderEditMasterCities();
+    }
+
         function openMasterEditModal(id) {
       try {
         const item = (currentMastersCache || []).find(x => String(x.id) === String(id));
@@ -1121,7 +1150,12 @@
         setVal('editMasterId', item.id);
         setVal('editMasterName', item.name || '');
         setVal('editMasterPhone', item.phone || '');
-        setVal('editMasterCity', item.city || 'Гагра');
+        const rawCities = Array.isArray(item.cities) && item.cities.length > 0
+          ? item.cities
+          : String(item.city || 'Гагра').split(',').map(s => s.trim()).filter(Boolean);
+        const normalizedCities = rawCities.filter(c => EDIT_MASTER_CITIES.includes(c));
+        selectedEditMasterCities = normalizedCities.length > 0 ? [...new Set(normalizedCities)] : ['Гагра'];
+        renderEditMasterCities();
         setVal('editMasterService', item.service || '');
         setVal('editMasterSocial', item.social || '');
 
@@ -1168,7 +1202,7 @@
 
       const nameVal = document.getElementById('editMasterName').value.trim();
       const phoneVal = document.getElementById('editMasterPhone').value.trim();
-      const cityVal = document.getElementById('editMasterCity').value.trim();
+      const cityVal = (selectedEditMasterCities && selectedEditMasterCities.length > 0) ? selectedEditMasterCities.join(', ') : 'Гагра';
       const serviceVal = document.getElementById('editMasterService').value.trim();
       const socialVal = document.getElementById('editMasterSocial').value.trim();
 
