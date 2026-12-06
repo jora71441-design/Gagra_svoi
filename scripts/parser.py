@@ -197,7 +197,7 @@ def classify_service(text: str):
         return "appliances", "fridges"
     if any(k in t for k in ["кондиционер", "сплит", "кондей"]):
         return "appliances", "aircon"
-    if any(k in t for k in ["телефон", "смартфон", "компьютер", "ноутбук", "оргтехн", "принтер", "телевизор", "триколор", "трикалор", "приставк", "видеонаблюден", "камер", "proxima", "fabmobile", "t-mobile"]):
+    if any(k in t for k in ["ремонт телефон", "ремонт смартфон", "айфон", "iphone", "смартфон", "компьютер", "ноутбук", "оргтехн", "принтер", "телевизор", "триколор", "трикалор", "приставк", "видеонаблюден", "камер", "proxima", "fabmobile", "t-mobile"]):
         return "appliances", "gadgets"
     # Исключаем сварку (иначе "сварочн" цепляет "варочн"), ателье ("швейн" только для швейных машин) и газовые работы/баллоны
     if any(k in t for k in ["духовк", "варочная", "варочн. панел", "варочной", "электроплит", "газовая плит", "газовой плит", "газовых плит", "микроволнов", "пылесос", "кофемашин", "швейн. машин", "швейных машин", "швейной машин", "dayson", "dyson", "3d", "3д"]):
@@ -210,7 +210,7 @@ def classify_service(text: str):
         return "engineering", "underfloor"
     if any(k in t for k in ["котел", "котёл", "котлы", "отоплен", "бойлер", "насос", "газов"]):
         return "engineering", "heating"
-    if any(k in t for k in ["электрик", "электромонтаж", "проводк", "свет", "люстр", "розетк"]):
+    if any(k in t for k in ["электрик", "электромонтаж", "проводк", "светильник", "освещен", "люстр", "розетк", "щиток"]):
         return "engineering", "electric"
     if any(k in t for k in ["сантехн", "кран", "сифон", "водоснабжен", "канализаци", "ванн"]):
         return "engineering", "plumbing"
@@ -218,12 +218,12 @@ def classify_service(text: str):
     # 3. Отделка и ремонт
     if any(k in t for k in ["плитк", "кафел", "керамогранит", "брусчатк"]):
         return "finish", "tiles"
-    if any(k in t for k in ["обои", "обоев", "обоями", "поклейк", "маляр", "покраск", "шпаклев", "шпатлев", "штукатур", "венецианк", "барельеф", "откос", "дизайнер интер"]):
-        return "finish", "wallpaper"
-    if any(k in t for k in ["потолок", "потолки", "потолочн", "паталог", "skyline"]):
-        return "finish", "ceilings"
     if any(k in t for k in ["паркет", "ламинат", "кварцвинил", "стяжк", "пол "]):
         return "finish", "flooring"
+    if any(k in t for k in ["потолок", "потолки", "потолочн", "паталог", "skyline"]):
+        return "finish", "ceilings"
+    if any(k in t for k in ["обои", "обоев", "обоями", "поклейк", "маляр", "покраск", "шпаклев", "шпатлев", "штукатур", "венецианк", "барельеф", "откос", "дизайнер интер"]):
+        return "finish", "wallpaper"
     if any(k in t for k in ["двер", "окн", "окон", "оконн", "москит", "стекл", "замок", "замк", "слесар", "жалюз", "рольставн"]):
         return "finish", "doors"
     if any(k in t for k in ["мебел", "сборк", "столяр", "дерев", "перешив"]):
@@ -236,7 +236,7 @@ def classify_service(text: str):
         return "construction", "welding"
     if any(k in t for k in ["мусор"]):
         return "construction", "waste"
-    if any(k in t for k in ["стройк", "постройк", "каркас", "фундамент", "кровл", "крыш", "гидроизоляц", "камин", "барбекю", "дагестанск", "дикого камня"]):
+    if any(k in t for k in ["стройк", "постройк", "каркасн. дом", "каркасных дом", "каркасный дом", "фундамент", "кровл", "крыш", "гидроизоляц", "камин", "барбекю", "дагестанск", "дикого камня"]):
         return "construction", "building"
 
     # 5. Авто / Доставка
@@ -252,7 +252,7 @@ def classify_service(text: str):
     # 6. Дом и быт
     if any(k in t for k in ["уборк", "клининг", "химчистк", "мойка ковр", "мытье окон", "мытьё окон"]):
         return "home_care", "cleaning"
-    if any(k in t for k in ["покос", "трав", "сад", "участк", "огород", "спил дерев", "обрезк", "фазенд"]):
+    if any(k in t for k in ["покос", "трав", "сад", "участк", "огород", "спил дерев", "обрезк", "фазенд"]) and not any(x in t for x in ["декор", "фигур", "праздник"]):
         return "home_care", "garden"
     if any(k in t for k in ["штор", "пошив", "шить", "швея", "швейн", "портн", "ателье", "одежд", "мехов"]):
         return "home_care", "sewing"
@@ -276,13 +276,13 @@ def classify_service(text: str):
     # 9. Праздники
     if any(k in t for k in ["фотограф", "видеограф", "фотосесси", "видеосъемк", "видеосъёмк"]):
         return "events", "photo_video"
-    if any(k in t for k in ["декор", "шары", "флорист", "букет", "оформлен", "оформител", "торт", "кондитер", "выпечк", "фуршет"]):
+    if any(k in t for k in ["декор", "световые фигур", "ёлочн", "елочн", "гирлянд", "шары", "флорист", "букет", "оформлен", "оформител", "торт", "кондитер", "выпечк", "фуршет"]):
         return "events", "decor"
-    if any(k in t for k in ["ведущ", "церемониймейстер", "аниматор", "праздник", "диджей", "выездное кафе", "палаток"]):
+    if any(k in t for k in ["фаер-шоу", "фаер шоу", "театр огня", "огненных постановок", "спецэффект", "ведущ", "церемониймейстер", "аниматор", "праздник", "диджей", "выездное кафе", "палаток"]):
         return "events", "org"
 
     # 10. Полезные места
-    if any(k in t for k in ["магазин", "зоотовар", "грумер", "кафе", "ресторан", "шаурм", "пекарн", "база", "металлобаз", "склад", "аджик", "полуфабрикат", "рынок", "сервис", "фирма", "юридич", "открытие ип", "прокат", "ювелир", "колеровк", "ксерокоп", "market"]):
+    if any(k in t for k in ["магазин", "зоотовар", "грумер", "кафе", "ресторан", "шаурм", "пекарн", "база", "металлобаз", "склад", "аджик", "полуфабрикат", "икра", "форел", "рынок", "сервис", "фирма", "юридич", "открытие ип", "прокат", "ювелир", "колеровк", "ксерокоп", "market"]):
         return "places", "business"
 
     return "places", "other"
@@ -375,13 +375,16 @@ def decode_vcard_value(value: str, params: str) -> str:
     return value.replace("\\,", ",").replace("\\;", ";").replace("\\n", " ").strip()
 
 
-def parse_vcf_content(raw: str, filename: str, masters: dict, master_counter: int, city: str = "Гагра") -> int:
+def parse_vcf_content(raw: str, filename: str, masters: dict, master_counter: int, city: str = "Гагра", vcf_context: dict = None) -> int:
     raw = re.sub(r'=\r?\n', '', raw)
     raw = re.sub(r'\r?\n[ \t]', '', raw)
 
     cards = re.findall(r'BEGIN:VCARD(.*?)END:VCARD', raw, re.S | re.I)
+    base_name_key = os.path.basename(filename).lower()
+    ctx = (vcf_context or {}).get(base_name_key, {})
+
     for card in cards:
-        fn = org = title = note = ""
+        fn = n_field = org = title = note = ""
         phones = []
 
         for line in card.splitlines():
@@ -389,10 +392,15 @@ def parse_vcf_content(raw: str, filename: str, masters: dict, master_counter: in
             if ":" not in line:
                 continue
             key_part, val = line.split(":", 1)
-            key_upper = key_part.split(";")[0].upper()
+            key_base = key_part.split(";")[0].upper()
+            # Поддерживаем префиксы WhatsApp/iOS вида item1.TEL, item2.ORG и т.п.
+            key_upper = key_base.split(".")[-1]
 
             if key_upper == "FN":
                 fn = decode_vcard_value(val, key_part)
+            elif key_upper == "N":
+                parts_n = [p.strip() for p in decode_vcard_value(val, key_part).split(";") if p.strip()]
+                n_field = " ".join(reversed(parts_n[:2])) if parts_n else ""
             elif key_upper == "ORG":
                 org = decode_vcard_value(val, key_part).replace(";", " ").strip()
             elif key_upper == "TITLE":
@@ -401,6 +409,10 @@ def parse_vcf_content(raw: str, filename: str, masters: dict, master_counter: in
                 note = decode_vcard_value(val, key_part)
             elif key_upper == "TEL":
                 ph = clean_phone(val)
+                if len(re.sub(r'\D', '', ph)) < 7:
+                    waid_m = re.search(r'waid=(\d{7,15})', key_part, re.I)
+                    if waid_m:
+                        ph = clean_phone(waid_m.group(1))
                 if ph not in STOP_PHONES and len(re.sub(r'\D', '', ph)) >= 7:
                     phones.append(ph)
 
@@ -408,12 +420,14 @@ def parse_vcf_content(raw: str, filename: str, masters: dict, master_counter: in
             continue
 
         fallback_name = os.path.splitext(os.path.basename(filename))[0]
-        name = fn or org or fallback_name
-        extra_info = " ".join(x for x in [title, org, note] if x and x != name).strip()
+        name = fn or n_field or org or fallback_name
+        ctx_desc = ctx.get("desc", "")
+        ctx_starred = bool(ctx.get("starred", False))
+        extra_info = " ".join(x for x in [ctx_desc, title, org, note] if x and x != name).strip()
         master_counter = add_master(
             masters, master_counter, phones[0], name,
             extra_info if extra_info else name,
-            "Контакт из чата (VCF)", overwrite=False, city=city
+            "Контакт из чата (VCF)", starred=ctx_starred, overwrite=False, city=city
         )
     return master_counter
 
@@ -469,7 +483,7 @@ def parse_digest_lines(lines: list, masters: dict, master_counter: int, is_leade
     return master_counter
 
 
-def parse_chat_content(content: str, masters: dict, master_counter: int, city: str = "Гагра") -> int:
+def parse_chat_content(content: str, masters: dict, master_counter: int, city: str = "Гагра", vcf_context: dict = None) -> int:
     content = re.sub(r'[\u200e\u200f\u202a-\u202e\u202f\ufeff]', '', content)
     raw_messages = re.split(r'\n(?=\d{1,2}\.\d{1,2}\.\d{2,4})', content)
 
@@ -485,6 +499,7 @@ def parse_chat_content(content: str, masters: dict, master_counter: int, city: s
         "сообщения и звонки защищены", "не распространять его номер"
     ]
 
+    last_vcf_by_sender = {}
     for msg in raw_messages:
         lines = [line.strip() for line in msg.split('\n') if line.strip()]
         if not lines:
@@ -496,6 +511,22 @@ def parse_chat_content(content: str, masters: dict, master_counter: int, city: s
         body_lines = [body_first] + lines[1:]
         body_text = "\n".join(body_lines).strip()
         body_lower = body_text.lower()
+
+        # Отслеживаем прикреплённые .vcf-карточки и следующий комментарий того же отправителя
+        if vcf_context is not None:
+            vcf_m = re.search(r'([^\s<>:"/\\|?*][^<>:"/\\|?*]*?\.vcf)', body_text, re.I)
+            if vcf_m:
+                vcf_fname = os.path.basename(vcf_m.group(1).strip()).lower()
+                last_vcf_by_sender[sender_raw] = vcf_fname
+                vcf_context.setdefault(vcf_fname, {"desc": "", "starred": False})
+                continue
+            elif sender_raw and sender_raw in last_vcf_by_sender:
+                prev_vcf = last_vcf_by_sender.pop(sender_raw)
+                if len(body_text) >= 8 and not re.search(PHONE_PATTERN, body_text) and not any(sw in body_lower for sw in request_stop_words):
+                    if any(w in body_lower for w in ["хороший мастер", "отличный мастер", "рекомендую", "работает у меня"]):
+                        vcf_context[prev_vcf]["starred"] = True
+                    elif not vcf_context[prev_vcf]["desc"]:
+                        vcf_context[prev_vcf]["desc"] = body_text[:150]
 
         if any(dm in body_lower for dm in digest_markers):
             master_counter = parse_digest_lines(
@@ -573,6 +604,7 @@ def parse_all():
         key=os.path.getmtime
     )
     vcf_payloads = []
+    vcf_context = {}
 
     # 1. Сначала читаем все тексты чата (из _chat.txt, data/chats/<city>/*.txt и .zip)
     if os.path.exists("_chat.txt"):
@@ -584,7 +616,7 @@ def parse_all():
         print(f"Обрабатываю текст чата [{city}]: {tpath}")
         try:
             with open(tpath, "r", encoding="utf-8", errors="ignore") as f:
-                master_counter = parse_chat_content(f.read(), masters, master_counter, city=city)
+                master_counter = parse_chat_content(f.read(), masters, master_counter, city=city, vcf_context=vcf_context)
         except Exception as e:
             print(f"Ошибка чтения файла {tpath}: {e}")
 
@@ -599,7 +631,7 @@ def parse_all():
                     fname_lower = info.filename.lower()
                     if fname_lower.endswith(".txt"):
                         raw_txt = zf.read(info).decode("utf-8", errors="ignore")
-                        master_counter = parse_chat_content(raw_txt, masters, master_counter, city=city)
+                        master_counter = parse_chat_content(raw_txt, masters, master_counter, city=city, vcf_context=vcf_context)
                     elif fname_lower.endswith(".vcf"):
                         raw_vcf = zf.read(info).decode("utf-8", errors="ignore")
                         vcf_payloads.append((info.filename, raw_vcf, city))
@@ -609,13 +641,13 @@ def parse_all():
     # 2. Добираем недостающие контакты из .vcf (сначала из архивов, потом из папок)
     before_vcf = len(masters)
     for fname, raw_vcf, city in vcf_payloads:
-        master_counter = parse_vcf_content(raw_vcf, fname, masters, master_counter, city=city)
+        master_counter = parse_vcf_content(raw_vcf, fname, masters, master_counter, city=city, vcf_context=vcf_context)
 
     for vpath in glob.glob("data/vcf/*.vcf") + glob.glob("data/chats/*/*.vcf") + glob.glob("*.vcf"):
         try:
             city = detect_city_from_path(vpath)
             with open(vpath, "r", encoding="utf-8", errors="ignore") as f:
-                master_counter = parse_vcf_content(f.read(), vpath, masters, master_counter, city=city)
+                master_counter = parse_vcf_content(f.read(), vpath, masters, master_counter, city=city, vcf_context=vcf_context)
         except Exception:
             continue
 
