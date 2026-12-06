@@ -569,6 +569,25 @@
           ⏳ До лета / помесячно
         </button>
       </div>
+
+      <!-- 4. Стоимость в месяц -->
+      <div class="flex items-center space-x-1.5 overflow-x-auto no-scrollbar pb-1" id="rentPriceFilterBar">
+        <button onclick="setRentPrice('all')" data-price="all" class="rent-price-chip active bg-emerald-600 text-white text-xs font-semibold px-3 py-1 rounded-full whitespace-nowrap shadow-xs transition">
+          Любая цена
+        </button>
+        <button onclick="setRentPrice('under20')" data-price="under20" class="rent-price-chip bg-white text-slate-700 border border-slate-200 text-xs font-medium px-3 py-1 rounded-full whitespace-nowrap hover:bg-emerald-50 transition">
+          до 20 тыс
+        </button>
+        <button onclick="setRentPrice('20to30')" data-price="20to30" class="rent-price-chip bg-white text-slate-700 border border-slate-200 text-xs font-medium px-3 py-1 rounded-full whitespace-nowrap hover:bg-emerald-50 transition">
+          20–30 тыс
+        </button>
+        <button onclick="setRentPrice('30to50')" data-price="30to50" class="rent-price-chip bg-white text-slate-700 border border-slate-200 text-xs font-medium px-3 py-1 rounded-full whitespace-nowrap hover:bg-emerald-50 transition">
+          30–50 тыс
+        </button>
+        <button onclick="setRentPrice('over50')" data-price="over50" class="rent-price-chip bg-white text-slate-700 border border-slate-200 text-xs font-medium px-3 py-1 rounded-full whitespace-nowrap hover:bg-emerald-50 transition">
+          от 50 тыс
+        </button>
+      </div>
     </div>
 
     <!-- Динамический контейнер актуальных объектов -->
@@ -1179,7 +1198,7 @@
   </div>
 
     <!-- ==================== СКРИПТ ПРИЛОЖЕНИЯ ==================== -->
-             <script src="js/app.js?v=4.0"></script>
+             <script src="js/app.js?v=4.1"></script>
 
 </body>
 </html>
