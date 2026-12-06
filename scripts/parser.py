@@ -490,7 +490,9 @@ def parse_chat_content(content: str, masters: dict, master_counter: int, city: s
         if not lines:
             continue
 
-        body_first = re.sub(r'^\d{1,2}\.\d{1,2}\.\d{2,4},?\s+\d{1,2}:\d{2}\s*-\s*[^:]+:\s*', '', lines[0])
+        header_match = re.match(r'^\d{1,2}\.\d{1,2}\.\d{2,4},?\s+\d{1,2}:\d{2}\s*-\s*([^:]+):\s*(.*)$', lines[0])
+        sender_raw = header_match.group(1).strip() if header_match else ""
+        body_first = header_match.group(2) if header_match else lines[0]
         body_lines = [body_first] + lines[1:]
         body_text = "\n".join(body_lines).strip()
         body_lower = body_text.lower()
@@ -506,10 +508,6 @@ def parse_chat_content(content: str, masters: dict, master_counter: int, city: s
         if any(sw in body_lower for sw in request_stop_words):
             continue
 
-        ph_match = re.search(PHONE_PATTERN, body_text)
-        if not ph_match:
-            continue
-
         has_offer_tag = bool(re.search(r'#\s*(?:услуг|рекомендую|еда|место|полезноеместо|барбершоп|фотограф|дизайнер)', body_lower))
         has_offer_phrase = any(p in body_lower for p in [
             "📍 место", "📍полезное место", "полезный контакт дня", "рекомендую",
@@ -520,11 +518,24 @@ def parse_chat_content(content: str, masters: dict, master_counter: int, city: s
         if not (has_offer_tag or has_offer_phrase):
             continue
 
+        # Ищем телефон сначала в тексте сообщения, а если нет — в шапке отправителя (например, при #услуга)
+        ph_match = re.search(PHONE_PATTERN, body_text)
+        phone_from_sender = False
+        if not ph_match and sender_raw:
+            sender_ph = re.search(PHONE_PATTERN, sender_raw)
+            if sender_ph:
+                ph_match = sender_ph
+                phone_from_sender = True
+
+        if not ph_match:
+            continue
+
         phone = ph_match.group(0)
         clean_body = re.sub(r'https?://\S+', '', body_text)
         clean_body = re.sub(PHONE_PATTERN, '', clean_body)
         clean_body = re.sub(r'#\S+', '', clean_body)
         clean_body = re.sub(r'<Сообщение изменено>', '', clean_body)
+        clean_body = re.sub(r'<Без медиафайлов>', '', clean_body)
         clean_body = " ".join(clean_body.split()).strip()
 
         if len(clean_body) < 8:
@@ -534,6 +545,11 @@ def parse_chat_content(content: str, masters: dict, master_counter: int, city: s
         name_match = re.search(r'(?:меня зовут|мастер|имя:?)\s+([А-ЯЁ][а-яё]{2,15})', body_text, re.I)
         if name_match:
             name = name_match.group(1)
+        elif phone_from_sender and sender_raw:
+            # Пробуем вытащить имя из шапки, если оно там есть (убирая телефон и тильду)
+            cand = re.sub(PHONE_PATTERN, '', sender_raw).strip(" ~,-–—")
+            if len(cand) >= 2 and cand.lower() not in ["камфета", "рината", "админ"]:
+                name = cand
 
         master_counter = add_master(
             masters, master_counter, phone, name, clean_body,
