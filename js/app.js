@@ -446,8 +446,27 @@ let rentList = [
 let rentFilterState = {
   city: 'all',
   category: 'all', // 'flat' | 'house'
-  period: 'all'    // 'year' | 'season'
+  period: 'all',   // 'year' | 'season'
+  price: 'all'     // 'all' | 'under20' | '20to30' | '30to50' | 'over50'
 };
+
+function parseRentPriceValue(priceStr) {
+  if (!priceStr) return null;
+  const s = String(priceStr).toLowerCase().replace(/\u00a0/g, ' ').trim();
+  // Форматы вида "25 тыс", "25т", "25к", "25.5 тыс"
+  const shortMatch = s.match(/(\d+(?:[.,]\d+)?)\s*(?:тыс|т\.р|т\b|к\b|k\b)/i);
+  if (shortMatch) {
+    const val = parseFloat(shortMatch[1].replace(',', '.'));
+    return Number.isFinite(val) ? Math.round(val * 1000) : null;
+  }
+  // Обычные числа с пробелами/точками: "35 000 ₽", "18000"
+  const numMatch = s.match(/\d[\d\s]{2,}/);
+  if (numMatch) {
+    const digits = parseInt(numMatch[0].replace(/\s+/g, ''), 10);
+    return Number.isFinite(digits) ? digits : null;
+  }
+  return null;
+}
 let rentDataLoaded = false;
 
 // 1. Сквозная загрузка: тянем напрямую из Supabase (все одобренные и активные)
@@ -531,6 +550,16 @@ function renderRent() {
     if (rentFilterState.period !== 'all') {
       const actualPeriod = isSeasonItem ? 'season' : 'year';
       if (actualPeriod !== rentFilterState.period) return false;
+    }
+
+    // 4. Фильтр по стоимости в месяц
+    if (rentFilterState.price !== 'all') {
+      const priceVal = parseRentPriceValue(item.price);
+      if (priceVal === null) return false;
+      if (rentFilterState.price === 'under20' && priceVal >= 20000) return false;
+      if (rentFilterState.price === '20to30' && (priceVal < 20000 || priceVal > 30000)) return false;
+      if (rentFilterState.price === '30to50' && (priceVal <= 30000 || priceVal > 50000)) return false;
+      if (rentFilterState.price === 'over50' && priceVal <= 50000) return false;
     }
 
     return true;
@@ -687,6 +716,17 @@ function setRentPeriod(period) {
   if (el) {
     el.className = "rent-period-chip active bg-sky-600 text-white text-xs font-semibold px-3 py-1 rounded-full whitespace-nowrap shadow-xs transition";
   }
+  renderRent();
+}
+
+function setRentPrice(priceRange) {
+  rentFilterState.price = priceRange;
+  document.querySelectorAll('.rent-price-chip').forEach(btn => {
+    const isActive = btn.dataset.price === priceRange;
+    btn.className = isActive
+      ? "rent-price-chip active bg-emerald-600 text-white text-xs font-semibold px-3 py-1 rounded-full whitespace-nowrap shadow-xs transition"
+      : "rent-price-chip bg-white text-slate-700 border border-slate-200 text-xs font-medium px-3 py-1 rounded-full whitespace-nowrap hover:bg-emerald-50 transition";
+  });
   renderRent();
 }
 
