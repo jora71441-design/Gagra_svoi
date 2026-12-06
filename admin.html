@@ -40,6 +40,9 @@
       <button onclick="switchTab('helps')" id="tab-helps" class="tab-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition whitespace-nowrap bg-white text-slate-600 border border-slate-200">
         🤝 Помощь
       </button>
+      <button onclick="switchTab('gifts')" id="tab-gifts" class="tab-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition whitespace-nowrap bg-white text-slate-600 border border-slate-200">
+        🎁 Подарки
+      </button>
     </div>
   </header>
 
@@ -74,6 +77,24 @@
               class="py-2 text-xs font-semibold rounded-xl text-slate-600 hover:text-slate-900 transition">
         ✅ На сайте
       </button>
+    </div>
+
+    <!-- Подвкладки и кнопка создания для Подарков -->
+    <div id="giftsSubNavBar" class="hidden mb-3 space-y-2">
+      <button onclick="openGiftEditModal(null)"
+              class="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 active:scale-98 text-white font-extrabold py-2.5 px-4 rounded-2xl text-xs transition shadow-xs flex items-center justify-center gap-1.5">
+        <span>➕ Добавить подарок / скидку</span>
+      </button>
+      <div class="grid grid-cols-2 gap-2 bg-slate-200/70 p-1 rounded-2xl">
+        <button onclick="switchGiftsSubTab('active')" id="giftsSubBtn-active"
+                class="py-2 text-xs font-bold rounded-xl bg-amber-600 text-white transition shadow-xs">
+          ✅ Активные на сайте
+        </button>
+        <button onclick="switchGiftsSubTab('hidden')" id="giftsSubBtn-hidden"
+                class="py-2 text-xs font-semibold rounded-xl text-slate-600 hover:text-slate-900 transition">
+          📦 Скрытые / Архив
+        </button>
+      </div>
     </div>
 
     <!-- Подвкладки для Мастеров (На модерации / На сайте / Архив) -->
@@ -319,6 +340,8 @@
       } else if (currentTab === 'jobs') {
         if (jobsSubTab === 'pending') loadPending('jobs');
         else loadApprovedJobs();
+      } else if (currentTab === 'gifts') {
+        loadGiftsAdmin();
       } else {
         loadPending(currentTab);
       }
@@ -346,11 +369,15 @@
       const jSubNav = document.getElementById('jobsSubNavBar');
       if (jSubNav) jSubNav.classList.toggle('hidden', tab !== 'jobs');
 
+      const gSubNav = document.getElementById('giftsSubNavBar');
+      if (gSubNav) gSubNav.classList.toggle('hidden', tab !== 'gifts');
+
       const titles = {
         masters: mastersSubTab === 'pending' ? 'Заявки мастеров' : (mastersSubTab === 'archive' ? 'Архив мастеров' : 'Мастера на сайте и Топ'),
         jobs: 'Вакансии и резюме',
         rent: 'Управление арендой жилья',
-        helps: 'Инициативы взаимовыручки'
+        helps: 'Инициативы взаимовыручки',
+        gifts: 'Твои подарки и скидки'
       };
       document.getElementById('sectionTitle').textContent = titles[tab] || '';
 
@@ -363,6 +390,8 @@
       } else if (tab === 'jobs') {
         if (jobsSubTab === 'pending') loadPending('jobs');
         else loadApprovedJobs();
+      } else if (tab === 'gifts') {
+        loadGiftsAdmin();
       } else {
         loadPending(tab);
       }
@@ -2050,6 +2079,386 @@
         }
       } catch (e) {
         alert('Сетевой сбой при сохранении');
+      }
+    }
+  </script>
+
+  <!-- МОДАЛЬНОЕ ОКНО ДОБАВЛЕНИЯ / РЕДАКТИРОВАНИЯ ПОДАРКА -->
+  <div id="giftEditModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-2.5 border-b border-slate-100 mb-3">
+        <h3 class="text-sm font-bold text-slate-900" id="giftModalHeading">🎁 Новый подарок</h3>
+        <button onclick="closeGiftEditModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-bold text-sm">✕</button>
+      </div>
+      <form onsubmit="saveGiftEdit(event)" class="space-y-3 text-xs">
+        <input type="hidden" id="editGiftId">
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Партнёр / Мастер *</label>
+            <input id="editGiftPartner" type="text" required placeholder="Кофейня / Леля"
+                   class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Выгода (бейдж) *</label>
+            <input id="editGiftBenefit" type="text" required placeholder="−10% / Кофе в подарок"
+                   class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-bold text-amber-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Категория *</label>
+            <select id="editGiftCategory" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500">
+              <option value="food">☕ Еда и кофе</option>
+              <option value="masters">🛠 Мастера</option>
+              <option value="beauty">🌿 Красота и здоровье</option>
+              <option value="shop">🛍 Магазины и отдых</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Город *</label>
+            <select id="editGiftCity" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500">
+              <option value="Гагра">Гагра</option>
+              <option value="Гудаута">Гудаута</option>
+              <option value="Пицунда">Пицунда</option>
+              <option value="Цандрипш">Цандрипш</option>
+              <option value="Новый Афон">Новый Афон</option>
+              <option value="Сухум">Сухум</option>
+              <option value="Очамчыра">Очамчыра</option>
+              <option value="Ткуарчал">Ткуарчал</option>
+              <option value="Гал">Гал</option>
+              <option value="По всей Абхазии">По всей Абхазии</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Описание подарка *</label>
+          <textarea id="editGiftDesc" rows="2" required placeholder="Скидка 10% на первый сеанс массажа для всех участников портала"
+                    class="w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Условия</label>
+            <input id="editGiftConditions" type="text" placeholder="На первый визит / от 1500 ₽"
+                   class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Срок действия</label>
+            <input id="editGiftValidUntil" type="text" placeholder="До 31 декабря / Постоянно" value="Постоянно"
+                   class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Как забрать?</label>
+            <select id="editGiftClaimType" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500">
+              <option value="whatsapp">💬 Через WhatsApp</option>
+              <option value="coupon">🎟 Показать купон</option>
+              <option value="both">💬 + 🎟 Оба варианта</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Кодовое слово</label>
+            <input id="editGiftPromoCode" type="text" placeholder="СВОИ" value="СВОИ"
+                   class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-mono uppercase focus:outline-none focus:ring-2 focus:ring-amber-500">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Телефон (WhatsApp)</label>
+            <input id="editGiftPhone" type="tel" placeholder="+7 940 ..."
+                   class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-mono focus:outline-none focus:ring-2 focus:ring-amber-500">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Адрес / Ориентир</label>
+            <input id="editGiftAddress" type="text" placeholder="ул. Абазгаа, 12"
+                   class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500">
+          </div>
+        </div>
+
+        <div class="flex items-center gap-4 pt-1">
+          <label class="flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
+            <input id="editGiftIsTop" type="checkbox" class="rounded accent-amber-600 w-4 h-4">
+            <span>🔥 Подарок недели</span>
+          </label>
+          <label class="flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
+            <input id="editGiftIsActive" type="checkbox" checked class="rounded accent-emerald-600 w-4 h-4">
+            <span>✅ На сайте</span>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-2">
+          <button type="button" onclick="closeGiftEditModal()" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold">Отмена</button>
+          <button type="submit" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-xs">💾 Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const ADMIN_GIFT_CATEGORIES = {
+      food: '☕ Еда и кофе',
+      masters: '🛠 Мастера',
+      beauty: '🌿 Красота и здоровье',
+      shop: '🛍 Магазины и отдых'
+    };
+
+    let giftsSubTab = 'active'; // 'active' | 'hidden'
+    let currentGiftsCache = [];
+
+    function switchGiftsSubTab(sub) {
+      giftsSubTab = sub;
+      const btnActive = document.getElementById('giftsSubBtn-active');
+      const btnHidden = document.getElementById('giftsSubBtn-hidden');
+      if (btnActive && btnHidden) {
+        btnActive.className = sub === 'active'
+          ? 'py-2 text-xs font-bold rounded-xl bg-amber-600 text-white transition shadow-xs'
+          : 'py-2 text-xs font-semibold rounded-xl text-slate-600 hover:text-slate-900 transition';
+        btnHidden.className = sub === 'hidden'
+          ? 'py-2 text-xs font-bold rounded-xl bg-slate-800 text-white transition shadow-xs'
+          : 'py-2 text-xs font-semibold rounded-xl text-slate-600 hover:text-slate-900 transition';
+      }
+      renderGiftsAdminCards();
+    }
+
+    async function loadGiftsAdmin() {
+      const list = document.getElementById('cardsList');
+      list.innerHTML = '<div class="text-center py-10 text-slate-400 text-sm">Загружаем подарки...</div>';
+
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/gifts?select=*&order=is_top.desc,id.desc`, {
+          headers: {
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+          }
+        });
+
+        if (!res.ok) {
+          list.innerHTML = `
+            <div class="bg-amber-50 border border-amber-200 text-amber-900 p-4 rounded-2xl text-xs space-y-1">
+              <p class="font-bold">Таблица gifts ещё не создана в Supabase</p>
+              <p>Выполните SQL-скрипт создания таблицы gifts в Supabase SQL Editor и нажмите «Обновить».</p>
+            </div>
+          `;
+          return;
+        }
+
+        currentGiftsCache = (await res.json()) || [];
+        renderGiftsAdminCards();
+      } catch (e) {
+        list.innerHTML = '<div class="text-center py-10 text-red-500 text-xs">Сетевой сбой при загрузке подарков</div>';
+      }
+    }
+
+    function renderGiftsAdminCards() {
+      const list = document.getElementById('cardsList');
+      const filtered = currentGiftsCache.filter(g => giftsSubTab === 'active' ? g.is_active !== false : g.is_active === false);
+
+      if (!filtered.length) {
+        list.innerHTML = `
+          <div class="bg-white rounded-3xl p-8 text-center border border-slate-200 shadow-xs">
+            <div class="text-3xl mb-2">🎁</div>
+            <h3 class="text-sm font-bold text-slate-800">${giftsSubTab === 'active' ? 'Активных подарков пока нет' : 'Скрытых подарков нет'}</h3>
+            <p class="text-xs text-slate-500 mt-1">${giftsSubTab === 'active' ? 'Нажмите «➕ Добавить подарок / скидку» выше.' : 'Сюда попадают временно отключённые акции.'}</p>
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = '';
+      filtered.forEach(g => {
+        const catLabel = ADMIN_GIFT_CATEGORIES[g.category] || '🎁 Подарок';
+        const isTop = !!g.is_top;
+        const isActive = g.is_active !== false;
+        const clicks = Number(g.clicks_count) || 0;
+        const safeName = (g.partner_name || '').replace(/'/g, "\'");
+
+        const card = document.createElement('div');
+        card.className = `bg-white rounded-3xl p-4 border ${isTop && isActive ? 'border-amber-400 ring-2 ring-amber-300/50 bg-amber-50/15' : 'border-slate-200'} shadow-xs space-y-2.5`;
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[10px] font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md">${catLabel}</span>
+                <span class="text-[10px] font-semibold bg-slate-50 text-slate-500 border border-slate-200 px-2 py-0.5 rounded-md">📍 ${g.city || 'Гагра'}</span>
+                ${isTop ? '<span class="text-[10px] font-black bg-gradient-to-r from-amber-500 to-rose-500 text-white px-2 py-0.5 rounded-md">🔥 Подарок недели</span>' : ''}
+              </div>
+              <h3 class="text-base font-bold text-slate-900 mt-1">${g.partner_name || ''}</h3>
+            </div>
+            <span class="shrink-0 text-xs font-black bg-gradient-to-r from-amber-500 to-orange-500 text-white px-2.5 py-1 rounded-xl">
+              ${g.benefit || ''}
+            </span>
+          </div>
+
+          <p class="text-xs text-slate-600 leading-relaxed">${g.description || ''}</p>
+
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+            ${g.conditions ? `<span>📌 ${g.conditions}</span>` : ''}
+            <span>⏳ ${g.valid_until || 'Постоянно'}</span>
+            ${g.promo_code ? `<span class="font-mono font-bold text-slate-700">🎟 ${g.promo_code}</span>` : ''}
+            <span class="font-bold text-emerald-700">👆 Кликов: ${clicks}</span>
+          </div>
+
+          <div class="grid grid-cols-4 gap-1.5 pt-2 border-t border-slate-100">
+            <button onclick="toggleGiftFlag(${g.id}, 'is_top', ${!isTop})"
+                    class="${isTop ? 'bg-amber-600 text-white font-black' : 'bg-slate-100 hover:bg-amber-50 text-slate-800 font-semibold'} py-2 px-1 rounded-xl text-[11px] transition active:scale-95">
+              ${isTop ? '🔥 Снять' : '🔥 Топ'}
+            </button>
+            <button onclick="openGiftEditModal(${g.id})"
+                    class="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-bold py-2 px-1 rounded-xl text-[11px] transition active:scale-95">
+              ✏️ Правка
+            </button>
+            <button onclick="toggleGiftFlag(${g.id}, 'is_active', ${!isActive})"
+                    class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold py-2 px-1 rounded-xl text-[11px] transition active:scale-95">
+              ${isActive ? '📦 Скрыть' : '♻️ Вернуть'}
+            </button>
+            <button onclick="deleteGift(${g.id}, '${safeName}')"
+                    class="bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-600 font-semibold py-2 px-1 rounded-xl text-[11px] transition active:scale-95">
+              🗑 Удалить
+            </button>
+          </div>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    function openGiftEditModal(id) {
+      const heading = document.getElementById('giftModalHeading');
+      if (id === null || id === undefined) {
+        heading.textContent = '🎁 Новый подарок';
+        document.getElementById('editGiftId').value = '';
+        document.getElementById('editGiftPartner').value = '';
+        document.getElementById('editGiftBenefit').value = '';
+        document.getElementById('editGiftCategory').value = 'food';
+        document.getElementById('editGiftCity').value = 'Гагра';
+        document.getElementById('editGiftDesc').value = '';
+        document.getElementById('editGiftConditions').value = '';
+        document.getElementById('editGiftValidUntil').value = 'Постоянно';
+        document.getElementById('editGiftClaimType').value = 'whatsapp';
+        document.getElementById('editGiftPromoCode').value = 'СВОИ';
+        document.getElementById('editGiftPhone').value = '';
+        document.getElementById('editGiftAddress').value = '';
+        document.getElementById('editGiftIsTop').checked = false;
+        document.getElementById('editGiftIsActive').checked = true;
+      } else {
+        const g = currentGiftsCache.find(x => String(x.id) === String(id));
+        if (!g) return alert('Подарок не найден. Нажмите «Обновить».');
+        heading.textContent = '✏️ Редактировать подарок';
+        document.getElementById('editGiftId').value = g.id;
+        document.getElementById('editGiftPartner').value = g.partner_name || '';
+        document.getElementById('editGiftBenefit').value = g.benefit || '';
+        document.getElementById('editGiftCategory').value = g.category || 'food';
+        document.getElementById('editGiftCity').value = g.city || 'Гагра';
+        document.getElementById('editGiftDesc').value = g.description || '';
+        document.getElementById('editGiftConditions').value = g.conditions || '';
+        document.getElementById('editGiftValidUntil').value = g.valid_until || 'Постоянно';
+        document.getElementById('editGiftClaimType').value = g.claim_type || 'whatsapp';
+        document.getElementById('editGiftPromoCode').value = g.promo_code || 'СВОИ';
+        document.getElementById('editGiftPhone').value = g.phone || '';
+        document.getElementById('editGiftAddress').value = g.address || '';
+        document.getElementById('editGiftIsTop').checked = !!g.is_top;
+        document.getElementById('editGiftIsActive').checked = g.is_active !== false;
+      }
+      document.getElementById('giftEditModal').classList.remove('hidden');
+    }
+
+    function closeGiftEditModal() {
+      document.getElementById('giftEditModal').classList.add('hidden');
+    }
+
+    async function saveGiftEdit(e) {
+      e.preventDefault();
+      const id = document.getElementById('editGiftId').value;
+      const payload = {
+        partner_name: document.getElementById('editGiftPartner').value.trim(),
+        benefit: document.getElementById('editGiftBenefit').value.trim(),
+        category: document.getElementById('editGiftCategory').value,
+        city: document.getElementById('editGiftCity').value,
+        description: document.getElementById('editGiftDesc').value.trim(),
+        conditions: document.getElementById('editGiftConditions').value.trim(),
+        valid_until: document.getElementById('editGiftValidUntil').value.trim() || 'Постоянно',
+        claim_type: document.getElementById('editGiftClaimType').value,
+        promo_code: (document.getElementById('editGiftPromoCode').value.trim() || 'СВОИ').toUpperCase(),
+        phone: document.getElementById('editGiftPhone').value.trim(),
+        address: document.getElementById('editGiftAddress').value.trim(),
+        is_top: document.getElementById('editGiftIsTop').checked,
+        is_active: document.getElementById('editGiftIsActive').checked
+      };
+
+      try {
+        const url = id ? `${SUPABASE_URL}/rest/v1/gifts?id=eq.${id}` : `${SUPABASE_URL}/rest/v1/gifts`;
+        const method = id ? 'PATCH' : 'POST';
+        const res = await fetch(url, {
+          method,
+          headers: {
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+            'Content-Type': 'application/json',
+            'Prefer': 'return=minimal'
+          },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+          if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+          closeGiftEditModal();
+          loadGiftsAdmin();
+        } else {
+          const err = await res.json().catch(() => ({}));
+          alert('Ошибка сохранения подарка: ' + (err.message || res.status));
+        }
+      } catch (err) {
+        alert('Сетевой сбой при сохранении подарка');
+      }
+    }
+
+    async function toggleGiftFlag(id, field, newVal) {
+      if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/gifts?id=eq.${id}`, {
+          method: 'PATCH',
+          headers: {
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+            'Content-Type': 'application/json',
+            'Prefer': 'return=minimal'
+          },
+          body: JSON.stringify({ [field]: newVal })
+        });
+        if (res.ok) {
+          if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+          loadGiftsAdmin();
+        } else {
+          alert('Не удалось обновить статус подарка');
+        }
+      } catch (err) {
+        alert('Сетевой сбой при обновлении');
+      }
+    }
+
+    async function deleteGift(id, name) {
+      if (!confirm(`Точно удалить подарок «${name}»?`)) return;
+      if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('rigid');
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/gifts?id=eq.${id}`, {
+          method: 'DELETE',
+          headers: {
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+          }
+        });
+        if (res.ok) {
+          if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+          loadGiftsAdmin();
+        } else {
+          alert('Ошибка при удалении подарка');
+        }
+      } catch (err) {
+        alert('Сетевой сбой при удалении');
       }
     }
   </script>
