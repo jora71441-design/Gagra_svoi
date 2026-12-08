@@ -718,7 +718,7 @@
           mainContent = `
             <div class="flex items-start justify-between">
               <div>
-                <span class="text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-md">${item.category_title || 'Услуга'}</span>
+                <span class="text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-md">${item.category_title || 'Услуга'}${item.subcategory_title ? ` • ${item.subcategory_title}` : ''}</span>
                 <h3 class="text-base font-bold text-slate-900 mt-1">${item.name}</h3>
               </div>
               <span class="text-[11px] font-mono text-slate-500">${item.city || 'Гагра'}</span>
@@ -1056,7 +1056,8 @@
         title: '🎓 Обучение и хобби',
         subs: {
           tutors: 'Репетиторы и курсы',
-          hobby: 'Хобби и саморазвитие'
+          hobby: 'Хобби и саморазвитие',
+          kids: 'Для детей'
         }
       },
       events: {
@@ -1904,7 +1905,7 @@
       auto: ['auto', 'авто', 'доставка', 'авто / доставка', 'автосервис', 'транспорт и логистика', 'транспорт', 'грузоперевоз'],
       home_care: ['home_care', 'дом и быт', 'уборка', 'клининг', 'сад', 'шторы'],
       lifestyle: ['lifestyle', 'здоровье и красота', 'быт и здоровье', 'быт / здоровье', 'быт', 'здоровье', 'красота и уход', 'красота', 'уход', 'макияж', 'массаж', 'врач'],
-      education: ['education', 'обучение и хобби', 'обучение', 'хобби', 'репетитор'],
+      education: ['education', 'обучение и хобби', 'обучение', 'хобби', 'репетитор', 'для детей', 'дети', 'детск', 'кружк', 'секц'],
       events: ['events', 'праздники', 'фото и видео', 'декор', 'ведущ'],
       places: ['places', 'полезные места', 'полезное место', 'торговля', 'бизнес', 'кафе', 'ресторан']
     };
