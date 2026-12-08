@@ -79,7 +79,8 @@ const TAXONOMY = {
   education: {
     all: "Всё обучение и хобби",
     tutors: "Репетиторы и курсы",
-    hobby: "Хобби и саморазвитие"
+    hobby: "Хобби и саморазвитие",
+    kids: "Для детей"
   },
   events: {
     all: "Все праздники",
@@ -909,7 +910,7 @@ const CATEGORY_ALIASES = {
   auto: ['auto', 'авто', 'доставка', 'авто / доставка', 'автосервис', 'транспорт и логистика', 'транспорт'],
   home_care: ['home_care', 'дом и быт', 'уборка', 'клининг', 'сад', 'шторы'],
   lifestyle: ['lifestyle', 'здоровье и красота', 'быт и здоровье', 'быт / здоровье', 'быт', 'здоровье', 'красота и уход', 'уход', 'макияж', 'массаж'],
-  education: ['education', 'обучение и хобби', 'обучение', 'хобби', 'репетитор'],
+  education: ['education', 'обучение и хобби', 'обучение', 'хобби', 'репетитор', 'для детей', 'дети', 'детск', 'кружк', 'секц'],
   events: ['events', 'праздники', 'фото и видео', 'декор', 'ведущ'],
   places: ['places', 'полезные места', 'полезное место', 'торговля', 'бизнес', 'кафе', 'ресторан']
 };
@@ -982,6 +983,13 @@ function renderMasters() {
         else if (/массаж|остеопат|мануальн|спа/.test(txt)) resolvedSub = 'massage';
         else if (/лор|врач|терапевт|педиатр|стоматолог|зубн|медсестр/.test(txt)) resolvedSub = 'medical';
         else if (/макияж|перманент|маникюр|педикюр|брови|ресниц|парикмахер|стрижк|косметолог|эпиляц|волос/.test(txt)) resolvedSub = 'beauty';
+      } else if (activeCategory === 'education') {
+        if (/дет|круж|секц|развиваш|логопед|подготовк.*школ|малыш|подрост/.test(txt)) resolvedSub = 'kids';
+        else if (/репетитор|курс|язык|английск|математик|учител|педагог/.test(txt)) resolvedSub = 'tutors';
+        else if (/хобби|танц|рисован|музык|йог|творчеств|спорт/.test(txt)) resolvedSub = 'hobby';
+      } else if (activeCategory === 'places') {
+        if (/магазин|рынок|торгов|бизнес|аренда|прокат|кафе|ресторан|кофейн|пекарн|аптек/.test(txt)) resolvedSub = 'business';
+        else resolvedSub = 'other';
       }
     }
     const matchesSub = (activeSubcategory === 'all') || (resolvedSub === activeSubcategory);
@@ -1446,19 +1454,6 @@ function closeModal() {
   if (modal) modal.classList.add('hidden');
 }
 
-function toggleCustomCategory(select) {
-  const customInput = document.getElementById('mFormCustomCat');
-  if (!customInput) return;
-  if (select.value === 'CUSTOM') {
-    customInput.classList.remove('hidden');
-    customInput.required = true;
-    customInput.focus();
-  } else {
-    customInput.classList.add('hidden');
-    customInput.required = false;
-  }
-}
-
 // Карта соответствия категорий формы и фильтров каталога
 const CATEGORY_MAP = {
   '🧺 Ремонт техники': 'appliances',
@@ -1466,8 +1461,49 @@ const CATEGORY_MAP = {
   '🎨 Отделка и ремонт': 'finish',
   '🏗 Строительство и сварка': 'construction',
   '🚗 Авто и транспорт': 'auto',
-  '🌿 Быт и здоровье': 'lifestyle'
+  '🧹 Дом и быт': 'home_care',
+  '🌿 Здоровье и красота': 'lifestyle',
+  '🌿 Быт и здоровье': 'lifestyle',
+  '🎓 Обучение и хобби': 'education',
+  '🎉 Праздники': 'events',
+  '📍 Полезные места': 'places'
 };
+
+// Для каких категорий в анкете показываем выбор подраздела
+const FORM_SUBCAT_ENABLED = ['places', 'education'];
+
+function toggleCustomCategory(select) {
+  const customInput = document.getElementById('mFormCustomCat');
+  const subcatWrap = document.getElementById('mFormSubcatWrap');
+  const subcatSelect = document.getElementById('mFormSubcategory');
+
+  if (customInput) {
+    if (select.value === 'CUSTOM') {
+      customInput.classList.remove('hidden');
+      customInput.required = true;
+      customInput.focus();
+    } else {
+      customInput.classList.add('hidden');
+      customInput.required = false;
+    }
+  }
+
+  if (subcatWrap && subcatSelect) {
+    const sysCat = CATEGORY_MAP[select.value];
+    if (sysCat && FORM_SUBCAT_ENABLED.includes(sysCat) && TAXONOMY[sysCat]) {
+      const entries = Object.entries(TAXONOMY[sysCat]).filter(([k]) => k !== 'all');
+      subcatSelect.innerHTML = entries
+        .map(([k, label]) => `<option value="${k}">${label}</option>`)
+        .join('');
+      subcatWrap.classList.remove('hidden');
+      subcatSelect.required = true;
+    } else {
+      subcatWrap.classList.add('hidden');
+      subcatSelect.required = false;
+      subcatSelect.innerHTML = '';
+    }
+  }
+}
 
 // 1. Форма мастеров: пишем в таблицу masters и открываем WhatsApp
 async function submitMastersForm(e) {
@@ -1476,6 +1512,15 @@ async function submitMastersForm(e) {
   const customCat = document.getElementById('mFormCustomCat').value.trim();
   const finalCategory = (catSelect === 'CUSTOM') ? `Другое (${customCat})` : catSelect;
   const systemCategory = CATEGORY_MAP[catSelect] || 'custom';
+
+  const subcatWrap = document.getElementById('mFormSubcatWrap');
+  const subcatSelect = document.getElementById('mFormSubcategory');
+  let subcatKey = null;
+  let subcatTitle = null;
+  if (subcatWrap && !subcatWrap.classList.contains('hidden') && subcatSelect && subcatSelect.value) {
+    subcatKey = subcatSelect.value;
+    subcatTitle = TAXONOMY[systemCategory]?.[subcatKey] || null;
+  }
 
   const name = document.getElementById('mFormName').value.trim();
   const phone = document.getElementById('mFormPhone').value.trim();
@@ -1490,19 +1535,22 @@ async function submitMastersForm(e) {
     phone: phone,
     category: systemCategory,
     category_title: finalCategory,
+    subcategory: subcatKey,
+    subcategory_title: subcatTitle,
     service: service,
     city: district,
     social: social || null,
     is_approved: false
   });
 
+  const subcatBlock = subcatTitle ? `\nПодраздел: ${subcatTitle}` : '';
   const socialBlock = social ? `\nСоцсети/Портфолио: ${social}` : '';
 
   const text = 
 `#услуга
 Специалист: ${name}
 Телефон: ${phone}
-Сфера: ${finalCategory}
+Сфера: ${finalCategory}${subcatBlock}
 Услуги: ${service}
 Город: ${district}${socialBlock}
 —
