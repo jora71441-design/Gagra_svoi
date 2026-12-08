@@ -203,8 +203,73 @@ def parse_posts(raw_html):
     items.reverse()
     return items
 
+SEEN_LINKS_FILE = "data/rent_seen_links.json"
+
+
+def normalize_tg_link(link):
+    if not link:
+        return ""
+    return link.split("?")[0].rstrip("/").strip()
+
+
+def load_seen_links():
+    """Собирает все ранее обработанные ссылки из rent_seen_links.json и предыдущего rent.json."""
+    seen = set()
+    if os.path.exists(SEEN_LINKS_FILE):
+        try:
+            with open(SEEN_LINKS_FILE, "r", encoding="utf-8") as f:
+                loaded = json.load(f)
+                if isinstance(loaded, list):
+                    seen.update(normalize_tg_link(x) for x in loaded if x)
+        except Exception as e:
+            print(f"Не удалось прочитать {SEEN_LINKS_FILE}: {e}")
+
+    if os.path.exists("data/rent.json"):
+        try:
+            with open("data/rent.json", "r", encoding="utf-8") as f:
+                prev_items = json.load(f)
+                if isinstance(prev_items, list):
+                    for it in prev_items:
+                        link = normalize_tg_link(it.get("tg_link"))
+                        if link:
+                            seen.add(link)
+        except Exception as e:
+            print(f"Не удалось прочитать предыдущий data/rent.json: {e}")
+
+    return seen
+
+
+def save_seen_links(seen_set):
+    with open(SEEN_LINKS_FILE, "w", encoding="utf-8") as f:
+        json.dump(sorted(seen_set), f, ensure_ascii=False, indent=2)
+
+
+def fetch_existing_supabase_links():
+    """Загружает все tg_link, которые уже есть в таблице rent (одобренные, на модерации, снятые)."""
+    url = f"{SUPABASE_URL}/rest/v1/rent?select=tg_link&tg_link=not.is.null"
+    req = urllib.request.Request(
+        url,
+        headers={
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': f'Bearer {SUPABASE_ANON_KEY}'
+        }
+    )
+    existing = set()
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            rows = json.loads(resp.read().decode('utf-8'))
+            for row in rows:
+                link = normalize_tg_link(row.get("tg_link"))
+                if link:
+                    existing.add(link)
+    except Exception as e:
+        print(f"Не удалось получить существующие tg_link из Supabase: {e}")
+    return existing
+
+
 def sync_to_supabase(items):
     if not items:
+        print("Новых объявлений для отправки в Supabase нет.")
         return
 
     url = f"{SUPABASE_URL}/rest/v1/rent?on_conflict=tg_link"
@@ -223,7 +288,7 @@ def sync_to_supabase(items):
     )
     try:
         with urllib.request.urlopen(req) as resp:
-            print("Успешно синхронизировано с Supabase!")
+            print(f"Успешно отправлено новых объявлений в Supabase: {len(items)}")
     except urllib.error.HTTPError as e:
         err_msg = e.read().decode('utf-8')
         print(f"Ошибка Supabase HTTP {e.code}: {err_msg}")
@@ -232,20 +297,31 @@ def sync_to_supabase(items):
         print(f"Сетевая ошибка: {e}")
         raise e
 
+
 def main():
     os.makedirs("data", exist_ok=True)
+
+    # 1. Загружаем все уже известные ссылки (из локальной истории и из Supabase)
+    seen_links = load_seen_links()
+    existing_db_links = fetch_existing_supabase_links()
+    known_links = seen_links | existing_db_links
+
     html_data = fetch_all_html(max_pages=10)
     data = parse_posts(html_data)
 
-    # 1. Запись в локальный json (как резервная копия)
+    # 2. Запись в локальный json (как резервная копия)
     for idx, item in enumerate(data, 1):
         item["id"] = idx
     with open("data/rent.json", "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
 
-    # 2. Массив строго под колонки таблицы rent в Supabase (без лишних полей badge, status, type)
+    # 3. Отбираем ТОЛЬКО новые объявления, которых ещё никогда не было на модерации
     db_items = []
     for it in data:
+        norm_link = normalize_tg_link(it.get("tg_link"))
+        if not norm_link or norm_link in known_links:
+            continue
+
         db_items.append({
             "title": it["title"],
             "price": it["price"],
@@ -255,13 +331,22 @@ def main():
             "period": it["period"],
             "desc": it["desc"],
             "photos": it["photos"],
-            "tg_link": it["tg_link"],
+            "tg_link": norm_link,
             "is_approved": False,
             "is_active": True
         })
+        seen_links.add(norm_link)
 
     sync_to_supabase(db_items)
-    print(f"Готово! Обработано и передано объектов: {len(db_items)}")
+
+    # 4. Сохраняем полный реестр обработанных ссылок (включая ранее отклонённые и снятые)
+    for it in data:
+        norm_link = normalize_tg_link(it.get("tg_link"))
+        if norm_link:
+            seen_links.add(norm_link)
+    save_seen_links(seen_links)
+
+    print(f"Готово! Всего спарсено: {len(data)}, новых отправлено на модерацию: {len(db_items)}")
 
 if __name__ == "__main__":
     main()
