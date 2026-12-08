@@ -910,9 +910,21 @@
             <option value="🎨 Отделка и ремонт">🎨 Отделка (обои, плитка, потолки, полы, двери)</option>
             <option value="🏗 Строительство и сварка">🏗 Стройка, сварка, навесы, альпинизм</option>
             <option value="🚗 Авто и транспорт">🚗 Автоэлектрик, диагностика, грузы, вело</option>
-            <option value="🌿 Быт и здоровье">🌿 Массаж, врачи, сад, пошив, торты</option>
+            <option value="🧹 Дом и быт">🧹 Дом и быт (уборка, сад, шторы)</option>
+            <option value="🌿 Здоровье и красота">🌿 Здоровье и красота (врачи, массаж, психология, уход)</option>
+            <option value="🎓 Обучение и хобби">🎓 Обучение, хобби и для детей (кружки, секции)</option>
+            <option value="🎉 Праздники">🎉 Праздники (фото, видео, декор, ведущие)</option>
+            <option value="📍 Полезные места">📍 Полезные места (кафе, магазины, бизнес, разное)</option>
             <option value="CUSTOM">➕ Другое направление (указать своё на утверждение)</option>
           </select>
+
+          <!-- Подкатегория (появляется для «Полезные места» и «Обучение и хобби») -->
+          <div id="mFormSubcatWrap" class="hidden mt-2">
+            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Уточните подраздел *</label>
+            <select id="mFormSubcategory"
+                    class="w-full bg-emerald-50/60 border border-emerald-300 rounded-xl px-3 py-2 text-xs text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </select>
+          </div>
           <input type="text" id="mFormCustomCat" placeholder="Напишите вашу специализацию..." 
                  class="hidden mt-2 w-full bg-emerald-50/50 border border-emerald-300 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
         </div>
@@ -1198,7 +1210,7 @@
   </div>
 
     <!-- ==================== СКРИПТ ПРИЛОЖЕНИЯ ==================== -->
-             <script src="js/app.js?v=4.1"></script>
+             <script src="js/app.js?v=4.2"></script>
 
 </body>
 </html>
