@@ -668,7 +668,7 @@
       list.innerHTML = '<div class="text-center py-10 text-slate-400 text-sm">Загружаем активные объекты...</div>';
 
       try {
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/rent?select=*&is_approved=eq.true&or=(is_active.is.null,is_active.eq.true)&order=id.desc&_t=${Date.now()}`, {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/rent?select=*&is_approved=eq.true&or=(is_active.is.null,is_active.eq.true)&order=id.desc`, {
           cache: 'no-store',
           headers: {
             'apikey': SUPABASE_ANON_KEY,
