@@ -16,9 +16,15 @@ async function insertToSupabase(table, data) {
       headers: { ...sbHeaders, 'Prefer': 'return=minimal' },
       body: JSON.stringify(data)
     });
-    if (!res.ok) console.error(`Ошибка записи в ${table}:`, await res.text());
+    if (!res.ok) {
+      const errText = await res.text();
+      console.error(`Ошибка записи в ${table}:`, errText);
+      return { ok: false, error: errText };
+    }
+    return { ok: true };
   } catch (err) {
     console.error(`Сетевой сбой при отправке в ${table}:`, err);
+    return { ok: false, error: err.message || 'Сетевой сбой' };
   }
 }
 
@@ -1760,36 +1766,34 @@ async function submitRentForm(e) {
       btn.innerHTML = `<span>Сохранение заявки...</span>`;
     }
 
-        const chosenCity = document.getElementById('rFormDistrict').value.trim();
+    const chosenCity = document.getElementById('rFormDistrict').value.trim();
+    const isHouse = /дом|коттедж/i.test(type);
+    const isSeason = /(?:до|по)\s*(?:\d{1,2}\s*)?(?:мая|мае|июн|лета)|помесячн|на\s*зим|сезон/i.test(desc);
 
-    // Отправка в таблицу rent в Supabase с правильным полем city
-    await insertToSupabase('rent', {
+    // Отправка в таблицу rent в Supabase (на модерацию в кабинет)
+    const sbResult = await insertToSupabase('rent', {
       title: type,
       price: price,
-      city: chosenCity,       // Теперь город пишется строго в city
-      district: 'Центр',      // Дефолтный район, если пользователь не уточнил
+      city: chosenCity,
+      district: 'Центр',
+      category: isHouse ? 'house' : 'flat',
+      period: isSeason ? 'season' : 'year',
       desc: desc,
       phone: phone,
       photos: uploadedPhotoUrls,
-      is_approved: false
+      is_approved: false,
+      is_active: true
     });
 
-    const photoInfo = uploadedPhotoUrls.length > 0 
-      ? `\nФотографий прикреплено: ${uploadedPhotoUrls.length} шт.` 
-      : '';
-
-    const text = 
-`Здравствуйте, Рината! Хочу сдать жилье на долгий срок:
-Объект: ${type}
-Цена: ${price} / месяц
-Город: ${district}
-Описание: ${desc}
-Телефон: ${phone}${photoInfo}`;
+    if (!sbResult.ok) {
+      throw new Error('Не удалось сохранить заявку в базу: ' + (sbResult.error || 'проверьте подключение'));
+    }
 
     selectedRentPhotos = [];
     renderRentPhotoPreviews();
+    e.target.reset();
     closeModal();
-    window.open(`https://t.me/rinata_tibay?text=` + encodeURIComponent(text), '_blank');
+    alert('✅ Заявка отправлена на модерацию! После проверки объявление появится на сайте и в Telegram-канале.');
 
   } catch (err) {
     console.error('Ошибка отправки формы аренды:', err);
