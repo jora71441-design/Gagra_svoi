@@ -668,7 +668,8 @@
       list.innerHTML = '<div class="text-center py-10 text-slate-400 text-sm">Загружаем активные объекты...</div>';
 
       try {
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/rent?select=*&is_approved=eq.true&or=(is_active.is.null,is_active.eq.true)&order=id.desc`, {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/rent?select=*&is_approved=eq.true&or=(is_active.is.null,is_active.eq.true)&order=id.desc&_t=${Date.now()}`, {
+          cache: 'no-store',
           headers: {
             'apikey': SUPABASE_ANON_KEY,
             'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
@@ -979,11 +980,46 @@
         if (andApprove) {
           await approveItem('rent', id);
         } else {
-          if (rentSubTab === 'pending') loadPending('rent');
-          else loadApprovedRent();
+          if (rentSubTab === 'pending') {
+            renderCards(currentRentCache, 'rent');
+            loadPending('rent');
+          } else {
+            renderActiveRentCards(currentRentCache);
+            loadApprovedRent();
+          }
         }
       } catch (err) {
         alert('Ошибка сохранения: ' + err.message);
+      }
+    }
+
+    async function unpublishRentItem(id) {
+      if (!confirm('Снять объект с публикации (Сдано)?')) return;
+      if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
+
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/rent?id=eq.${id}`, {
+          method: 'PATCH',
+          headers: {
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+            'Content-Type': 'application/json',
+            'Prefer': 'return=minimal'
+          },
+          body: JSON.stringify({ is_active: false })
+        });
+
+        if (!res.ok) {
+          const errText = await res.text().catch(() => '');
+          throw new Error(errText || `HTTP ${res.status}`);
+        }
+
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+        currentRentCache = (currentRentCache || []).filter(x => String(x.id) !== String(id));
+        renderActiveRentCards(currentRentCache);
+        loadApprovedRent();
+      } catch (err) {
+        alert('Не удалось снять объявление: ' + err.message);
       }
     }
 
