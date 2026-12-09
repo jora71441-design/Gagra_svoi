@@ -19,25 +19,6 @@
     "id": 1
   },
   {
-    "title": "🎁 для ВАС",
-    "price": "1000 ₽",
-    "city": "Пицунда",
-    "district": "Центр",
-    "category": "flat",
-    "period": "year",
-    "type": "flat",
-    "badge": "🔒 На год+",
-    "desc": "🎁 для ВАС\n (просто назовите кодовую фразу \"Я из Города Своих\")\n\n🍽 Хинкальный дом №1 - 20% \nна счёт \n📍 Пр. Ардзинба, 26, Гагра\n\n🧘‍♀️ Тайский массаж \"Вилла Тай Спа\" - 20% на массаж\n📍 Пицунда\n📞 +7 940 944-92-09\n\n💎 Студия эпиляции Lazer - 15% на любую пр...",
-    "photos": [
-      "data/rent_img/85_0.jpg"
-    ],
-    "status": "Свободно к заселению",
-    "tg_link": "https://t.me/arenda_abkhazia_svoi/85",
-    "is_approved": false,
-    "is_active": true,
-    "id": 2
-  },
-  {
     "title": "🏠 Сдаётся квартира",
     "price": "Цена по запросу",
     "city": "Сухум",
@@ -52,7 +33,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/84",
     "is_approved": false,
     "is_active": true,
-    "id": 3
+    "id": 2
   },
   {
     "title": "🏠 Сдаётся жильё в Гагре (район Кемпинг)",
@@ -71,7 +52,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/83",
     "is_approved": false,
     "is_active": true,
-    "id": 4
+    "id": 3
   },
   {
     "title": "🏠 Сдаётся двухэтажный дом в Гагре",
@@ -88,7 +69,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/82",
     "is_approved": false,
     "is_active": true,
-    "id": 5
+    "id": 4
   },
   {
     "title": "🏠 Сдаётся коттедж в центре Гагры",
@@ -107,7 +88,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/78",
     "is_approved": false,
     "is_active": true,
-    "id": 6
+    "id": 5
   },
   {
     "title": "🏠 Сдаётся квартира в центре Сухума",
@@ -126,7 +107,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/77",
     "is_approved": false,
     "is_active": true,
-    "id": 7
+    "id": 6
   },
   {
     "title": "🏠 Сдаётся 3-комнатная квартира",
@@ -145,7 +126,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/76",
     "is_approved": false,
     "is_active": true,
-    "id": 8
+    "id": 7
   },
   {
     "title": "🏠 Сдаётся домик",
@@ -164,7 +145,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/74",
     "is_approved": false,
     "is_active": true,
-    "id": 9
+    "id": 8
   },
   {
     "title": "🏠 Сдаётся 3-комнатная квартира",
@@ -183,7 +164,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/73",
     "is_approved": false,
     "is_active": true,
-    "id": 10
+    "id": 9
   },
   {
     "title": "🏠 Сдаётся изолированная квартира в частном доме",
@@ -202,7 +183,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/72",
     "is_approved": false,
     "is_active": true,
-    "id": 11
+    "id": 10
   },
   {
     "title": "🏠 Сдаётся жильё в Гагре (район Кемпинг)",
@@ -221,7 +202,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/71",
     "is_approved": false,
     "is_active": true,
-    "id": 12
+    "id": 11
   },
   {
     "title": "🏠 Сдаётся 2-к квартира в Гагре",
@@ -240,7 +221,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/70",
     "is_approved": false,
     "is_active": true,
-    "id": 13
+    "id": 12
   },
   {
     "title": "🏠 Сдаются номера",
@@ -259,7 +240,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/68",
     "is_approved": false,
     "is_active": true,
-    "id": 14
+    "id": 13
   },
   {
     "title": "🏠 Сдаётся жильё в Гагре (район Кемпинг)",
@@ -278,7 +259,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/67",
     "is_approved": false,
     "is_active": true,
-    "id": 15
+    "id": 14
   },
   {
     "title": "🏠 Сдаётся 2-к квартира в Гагре",
@@ -297,7 +278,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/66",
     "is_approved": false,
     "is_active": true,
-    "id": 16
+    "id": 15
   },
   {
     "title": "🏠 Сдаётся 2-к квартира в Ипнари",
@@ -316,7 +297,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/65",
     "is_approved": false,
     "is_active": true,
-    "id": 17
+    "id": 16
   },
   {
     "title": "🏠 Сдаётся 3-к квартира в Сухуме",
@@ -335,7 +316,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/64",
     "is_approved": false,
     "is_active": true,
-    "id": 18
+    "id": 17
   },
   {
     "title": "🏠 Сдаётся 1-к квартира в Гудауте",
@@ -354,7 +335,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/62",
     "is_approved": false,
     "is_active": true,
-    "id": 19
+    "id": 18
   },
   {
     "title": "🏠 Сдаётся комната в Гагре",
@@ -373,7 +354,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/61",
     "is_approved": false,
     "is_active": true,
-    "id": 20
+    "id": 19
   },
   {
     "title": "🏠 Сдаётся домик у моря",
@@ -390,7 +371,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/57",
     "is_approved": false,
     "is_active": true,
-    "id": 21
+    "id": 20
   },
   {
     "title": "🏠 Сдаётся 1-к квартира",
@@ -407,7 +388,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/56",
     "is_approved": false,
     "is_active": true,
-    "id": 22
+    "id": 21
   },
   {
     "title": "🏠 Сдаётся 2-к квартира",
@@ -424,7 +405,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/55",
     "is_approved": false,
     "is_active": true,
-    "id": 23
+    "id": 22
   },
   {
     "title": "🏠 Сдаётся комната в Нижней Эшере",
@@ -443,7 +424,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/54",
     "is_approved": false,
     "is_active": true,
-    "id": 24
+    "id": 23
   },
   {
     "title": "🏠 Сдаётся 2-к квартира в Гагре",
@@ -462,7 +443,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/53",
     "is_approved": false,
     "is_active": true,
-    "id": 25
+    "id": 24
   },
   {
     "title": "🏠 Сдаётся квартира в Сухуме (Новый район)",
@@ -481,7 +462,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/52",
     "is_approved": false,
     "is_active": true,
-    "id": 26
+    "id": 25
   },
   {
     "title": "🏠 Сдаётся квартира в Гагре",
@@ -498,7 +479,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/50",
     "is_approved": false,
     "is_active": true,
-    "id": 27
+    "id": 26
   },
   {
     "title": "🏠 Сдаётся 1-к квартира в Сухуме (Синон)",
@@ -517,7 +498,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/49",
     "is_approved": false,
     "is_active": true,
-    "id": 28
+    "id": 27
   },
   {
     "title": "🏠 Сдаётся двухэтажный домик в Гагре",
@@ -536,7 +517,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/48",
     "is_approved": false,
     "is_active": true,
-    "id": 29
+    "id": 28
   },
   {
     "title": "🏠 Сдаётся евродвушка в Сухуме (Центр)",
@@ -555,7 +536,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/47",
     "is_approved": false,
     "is_active": true,
-    "id": 30
+    "id": 29
   },
   {
     "title": "🏠 Сдаётся 2-к квартира в Гагре",
@@ -574,7 +555,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/46",
     "is_approved": false,
     "is_active": true,
-    "id": 31
+    "id": 30
   },
   {
     "title": "🏠 Сдаётся 3-к квартира в Сухуме",
@@ -593,7 +574,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/45",
     "is_approved": false,
     "is_active": true,
-    "id": 32
+    "id": 31
   },
   {
     "title": "🏠 Сдаётся 1-к квартира в Гагре (Центр)",
@@ -612,7 +593,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/44",
     "is_approved": false,
     "is_active": true,
-    "id": 33
+    "id": 32
   },
   {
     "title": "🏠 Сдаётся 2-к квартира в Сухуме",
@@ -631,7 +612,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/43",
     "is_approved": false,
     "is_active": true,
-    "id": 34
+    "id": 33
   },
   {
     "title": "🏠 Сдаётся 2-к квартира в Гагре",
@@ -650,7 +631,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/42",
     "is_approved": false,
     "is_active": true,
-    "id": 35
+    "id": 34
   },
   {
     "title": "🏠 Сдаётся 1-к квартира в Агудзере",
@@ -669,7 +650,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/38",
     "is_approved": false,
     "is_active": true,
-    "id": 36
+    "id": 35
   },
   {
     "title": "🏠 Сдаётся 3-комнатная квартира в Сухуме",
@@ -688,7 +669,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/37",
     "is_approved": false,
     "is_active": true,
-    "id": 37
+    "id": 36
   },
   {
     "title": "🏠 Сдаётся 2-к квартира в Гагре",
@@ -707,7 +688,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/36",
     "is_approved": false,
     "is_active": true,
-    "id": 38
+    "id": 37
   },
   {
     "title": "🏠 Сдаётся квартира в Сухуме (Центр)",
@@ -726,7 +707,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/35",
     "is_approved": false,
     "is_active": true,
-    "id": 39
+    "id": 38
   },
   {
     "title": "🏠 Сдаётся 1-к квартира в Гагре",
@@ -745,7 +726,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/34",
     "is_approved": false,
     "is_active": true,
-    "id": 40
+    "id": 39
   },
   {
     "title": "🏠 Сдаются квартиры в Гагре (Кемпинг)",
@@ -764,7 +745,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/33",
     "is_approved": false,
     "is_active": true,
-    "id": 41
+    "id": 40
   },
   {
     "title": "🏠 Сдаётся 3-к квартира в Сухуме (поселок Агудзера)",
@@ -783,7 +764,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/32",
     "is_approved": false,
     "is_active": true,
-    "id": 42
+    "id": 41
   },
   {
     "title": "🏠 Сдаётся 3-к квартира в Сухуме (Новый район)",
@@ -802,7 +783,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/31",
     "is_approved": false,
     "is_active": true,
-    "id": 43
+    "id": 42
   },
   {
     "title": "🏠 Сдаётся 3-к квартира в Сухуме",
@@ -821,7 +802,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/30",
     "is_approved": false,
     "is_active": true,
-    "id": 44
+    "id": 43
   },
   {
     "title": "🏠 Сдаётся 3-к квартира в Сухуме (Центр)",
@@ -840,7 +821,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/29",
     "is_approved": false,
     "is_active": true,
-    "id": 45
+    "id": 44
   },
   {
     "title": "🏠 Сдаётся квартира-студия в Гагре",
@@ -859,7 +840,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/28",
     "is_approved": false,
     "is_active": true,
-    "id": 46
+    "id": 45
   },
   {
     "title": "🏠 Сдаётся 3-к квартира в Сухуме (Центр)",
@@ -878,7 +859,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/27",
     "is_approved": false,
     "is_active": true,
-    "id": 47
+    "id": 46
   },
   {
     "title": "🏠 Сдаётся 2-к квартира в Гагре",
@@ -897,7 +878,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/26",
     "is_approved": false,
     "is_active": true,
-    "id": 48
+    "id": 47
   },
   {
     "title": "🏠 Сдаётся 2-к квартира в Сухуме",
@@ -914,7 +895,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/25",
     "is_approved": false,
     "is_active": true,
-    "id": 49
+    "id": 48
   },
   {
     "title": "🏠 Сдаётся экодомик в Пицунде (Лазая)",
@@ -933,7 +914,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/24",
     "is_approved": false,
     "is_active": true,
-    "id": 50
+    "id": 49
   },
   {
     "title": "🏠 Сдаётся дом в Сухуме",
@@ -952,7 +933,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/23",
     "is_approved": false,
     "is_active": true,
-    "id": 51
+    "id": 50
   },
   {
     "title": "🏠 Сдаётся жильё в Сухуме",
@@ -969,7 +950,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/22",
     "is_approved": false,
     "is_active": true,
-    "id": 52
+    "id": 51
   },
   {
     "title": "🏠 Сдаётся 2-к квартира (9 этаж)",
@@ -986,7 +967,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/21",
     "is_approved": false,
     "is_active": true,
-    "id": 53
+    "id": 52
   },
   {
     "title": "🏠 Сдаётся 1-к квартира в Гагре (Центр)",
@@ -1003,7 +984,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/17",
     "is_approved": false,
     "is_active": true,
-    "id": 54
+    "id": 53
   },
   {
     "title": "🏠 Сдаётся комната в Гагре (совместное проживание)",
@@ -1020,7 +1001,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/15",
     "is_approved": false,
     "is_active": true,
-    "id": 55
+    "id": 54
   },
   {
     "title": "🏠 Сдаётся жильё в Гагре (район Кемпинг)",
@@ -1039,7 +1020,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/14",
     "is_approved": false,
     "is_active": true,
-    "id": 56
+    "id": 55
   },
   {
     "title": "🏠 Сдаётся жильё в Гагре (район Кемпинг)",
@@ -1058,7 +1039,7 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/13",
     "is_approved": false,
     "is_active": true,
-    "id": 57
+    "id": 56
   },
   {
     "title": "🏠 Сдаётся дом в Гудауте (центр)",
@@ -1077,6 +1058,6 @@
     "tg_link": "https://t.me/arenda_abkhazia_svoi/12",
     "is_approved": false,
     "is_active": true,
-    "id": 58
+    "id": 57
   }
 ]
