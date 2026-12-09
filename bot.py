@@ -1,6 +1,8 @@
 import asyncio
+import json
 import logging
 import os
+import re
 import time
 from aiohttp import web, ClientSession, FormData, ClientTimeout
 
@@ -24,6 +26,14 @@ GITHUB_BRANCH = os.environ.get("GITHUB_BRANCH", "main").strip() or "main"
 RENDER_DEPLOY_HOOK = os.environ.get("RENDER_DEPLOY_HOOK", "").strip()
 PORT = int(os.environ.get("PORT", "10000"))
 STARTED_AT = time.time()
+
+RENT_CHANNEL = os.environ.get("RENT_CHANNEL", "@arenda_abkhazia_svoi").strip()
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "https://yzbochrahmuhvryinajr.supabase.co").strip()
+SUPABASE_ANON_KEY = os.environ.get(
+    "SUPABASE_ANON_KEY",
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl6Ym9jaHJhaG11aHZyeWluYWpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMyNzYyODcsImV4cCI6MjEwODg1MjI4N30.dTjerKbrcLuTEr5xPKXkR43Df4ECaGA-ztCrGD_SO-A",
+).strip()
+ADMIN_PIN = os.environ.get("ADMIN_PIN", "").strip()
 
 ADMIN_IDS = {
     int(x.strip())
@@ -367,8 +377,142 @@ async def polling_loop(app: web.Application):
                 await asyncio.sleep(5)
 
 
+CORS_HEADERS = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+}
+
+
+async def options_handler(request):
+    return web.Response(status=204, headers=CORS_HEADERS)
+
+
+async def publish_rent_to_channel(payload: dict):
+    """Публикует одобренное объявление аренды в TG-канал и сохраняет tg_link в Supabase."""
+    if not BOT_TOKEN:
+        return False, "TELEGRAM_BOT_TOKEN не задан", None
+
+    rent_id = payload.get("rent_id")
+    title = (payload.get("title") or "Аренда жилья").strip()
+    price = (payload.get("price") or "По договорённости").strip()
+    city = (payload.get("city") or "Гагра").strip()
+    district = (payload.get("district") or "").strip()
+    desc = (payload.get("desc") or "").strip()
+    phone = (payload.get("phone") or "").strip()
+    raw_photos = payload.get("photos") or []
+    photos = [p for p in raw_photos if isinstance(p, str) and p.startswith("http")][:5]
+
+    city_tag = re.sub(r"[^a-zA-Zа-яА-ЯёЁ0-9]+", "", city)
+    price_text = price if ("₽" in price or "руб" in price.lower()) else f"{price} ₽ / мес"
+    loc_line = city
+    if district and district.lower() != city.lower():
+        loc_line = f"{city}, {district}"
+
+    lines = [f"🏠 {title} #{city_tag}" if city_tag else f"🏠 {title}", ""]
+    lines.append(f"📍 Локация: {loc_line}")
+    lines.append(f"💰 Цена: {price_text}")
+    if desc:
+        lines.append(f"📝 {desc}")
+    if phone:
+        lines.append(f"📞 Связь: {phone}")
+    lines.append("")
+    lines.append("🌐 Все объекты: gorod-svoih.ru/#rent")
+
+    post_text = "\n".join(lines)
+    caption = post_text[:1020]
+
+    timeout = ClientTimeout(total=30)
+    async with ClientSession(timeout=timeout) as session:
+        msg_id = None
+
+        if len(photos) == 1:
+            async with session.post(
+                tg_url("sendPhoto"),
+                json={"chat_id": RENT_CHANNEL, "photo": photos[0], "caption": caption},
+            ) as resp:
+                data = await resp.json(content_type=None)
+                if data.get("ok"):
+                    msg_id = data["result"]["message_id"]
+                else:
+                    logger.warning("sendPhoto failed, fallback to sendMessage: %s", data)
+
+        elif len(photos) >= 2:
+            media = []
+            for idx, url in enumerate(photos):
+                item = {"type": "photo", "media": url}
+                if idx == 0:
+                    item["caption"] = caption
+                media.append(item)
+            async with session.post(
+                tg_url("sendMediaGroup"),
+                json={"chat_id": RENT_CHANNEL, "media": media},
+            ) as resp:
+                data = await resp.json(content_type=None)
+                if data.get("ok") and data.get("result"):
+                    msg_id = data["result"][0]["message_id"]
+                else:
+                    logger.warning("sendMediaGroup failed, fallback to sendMessage: %s", data)
+
+        if msg_id is None:
+            async with session.post(
+                tg_url("sendMessage"),
+                json={
+                    "chat_id": RENT_CHANNEL,
+                    "text": post_text[:4000],
+                    "disable_web_page_preview": True,
+                },
+            ) as resp:
+                data = await resp.json(content_type=None)
+                if not data.get("ok"):
+                    return False, data.get("description", "Ошибка Telegram API"), None
+                msg_id = data["result"]["message_id"]
+
+        channel_clean = RENT_CHANNEL.lstrip("@")
+        tg_link = f"https://t.me/{channel_clean}/{msg_id}"
+
+        # Сохраняем tg_link обратно в Supabase, чтобы парсер не создал дубль
+        if rent_id:
+            try:
+                async with session.patch(
+                    f"{SUPABASE_URL}/rest/v1/rent?id=eq.{rent_id}",
+                    headers={
+                        "apikey": SUPABASE_ANON_KEY,
+                        "Authorization": f"Bearer {SUPABASE_ANON_KEY}",
+                        "Content-Type": "application/json",
+                        "Prefer": "return=minimal",
+                    },
+                    json={"tg_link": tg_link},
+                ) as sb_resp:
+                    if sb_resp.status not in (200, 204):
+                        logger.warning("Failed to patch tg_link in Supabase: %s", await sb_resp.text())
+            except Exception as sb_err:
+                logger.warning("Supabase patch tg_link error: %s", sb_err)
+
+        return True, "OK", tg_link
+
+
+async def api_publish_rent_handler(request):
+    try:
+        payload = await request.json()
+    except Exception:
+        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400, headers=CORS_HEADERS)
+
+    pin = str(payload.get("pin") or "").strip()
+    if ADMIN_PIN and pin != ADMIN_PIN:
+        return web.json_response({"ok": False, "error": "Неверный PIN"}, status=403, headers=CORS_HEADERS)
+    if not ADMIN_PIN and not pin:
+        return web.json_response({"ok": False, "error": "PIN обязателен"}, status=403, headers=CORS_HEADERS)
+
+    ok, info, tg_link = await publish_rent_to_channel(payload)
+    if not ok:
+        return web.json_response({"ok": False, "error": info}, status=500, headers=CORS_HEADERS)
+
+    return web.json_response({"ok": True, "tg_link": tg_link}, headers=CORS_HEADERS)
+
+
 async def health_handler(request):
-    return web.Response(text=f"OK | gsvoi-admin-bot | {GITHUB_REPO} | uptime {format_uptime()}")
+    return web.Response(text=f"OK | gsvoi-admin-bot | {GITHUB_REPO} | uptime {format_uptime()}", headers=CORS_HEADERS)
 
 
 async def on_startup(app: web.Application):
@@ -389,6 +533,8 @@ def main():
     app = web.Application()
     app.router.add_get("/", health_handler)
     app.router.add_get("/health", health_handler)
+    app.router.add_route("OPTIONS", "/api/publish-rent", options_handler)
+    app.router.add_post("/api/publish-rent", api_publish_rent_handler)
     app.on_startup.append(on_startup)
     app.on_cleanup.append(on_cleanup)
     web.run_app(app, host="0.0.0.0", port=PORT)
