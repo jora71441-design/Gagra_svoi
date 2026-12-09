@@ -101,7 +101,9 @@ def parse_posts(raw_html):
             "помогу с оформлением", "правила канала", "подписывайтесь",
             "ищут жильё", "ищут жилье", "ищу жильё", "ищу жилье",
             "#ищужилье", "#ищужильё", "бюджет:", "сниму ", "снимем ",
-            "почему сдавать", "полезно знать", "советы арендодателям"
+            "почему сдавать", "полезно знать", "советы арендодателям",
+            "кодовую фразу", "подарки для своих", "🎁 для вас", "скидка на",
+            "назовите кодовую", "город своих дарит"
         ]
         if any(sw in text_lower for sw in stop_words):
             continue
@@ -204,6 +206,7 @@ def parse_posts(raw_html):
     return items
 
 SEEN_LINKS_FILE = "data/rent_seen_links.json"
+SEEN_FINGERPRINTS_FILE = "data/rent_seen_fingerprints.json"
 
 
 def normalize_tg_link(link):
@@ -212,9 +215,18 @@ def normalize_tg_link(link):
     return link.split("?")[0].rstrip("/").strip()
 
 
+def make_fingerprint(item):
+    """Создаёт текстовый отпечаток объявления (защита от повторной публикации той же квартиры новым постом)."""
+    raw = f"{item.get('title', '')} {item.get('price', '')} {item.get('desc', '')[:120]}".lower()
+    cleaned = re.sub(r'[^a-zа-яё0-9]+', '', raw)
+    return cleaned[:100]
+
+
 def load_seen_links():
-    """Собирает все ранее обработанные ссылки из rent_seen_links.json и предыдущего rent.json."""
+    """Собирает все ранее обработанные ссылки и отпечатки из локальных файлов."""
     seen = set()
+    fps = set()
+
     if os.path.exists(SEEN_LINKS_FILE):
         try:
             with open(SEEN_LINKS_FILE, "r", encoding="utf-8") as f:
@@ -223,6 +235,15 @@ def load_seen_links():
                     seen.update(normalize_tg_link(x) for x in loaded if x)
         except Exception as e:
             print(f"Не удалось прочитать {SEEN_LINKS_FILE}: {e}")
+
+    if os.path.exists(SEEN_FINGERPRINTS_FILE):
+        try:
+            with open(SEEN_FINGERPRINTS_FILE, "r", encoding="utf-8") as f:
+                loaded = json.load(f)
+                if isinstance(loaded, list):
+                    fps.update(x for x in loaded if x)
+        except Exception as e:
+            print(f"Не удалось прочитать {SEEN_FINGERPRINTS_FILE}: {e}")
 
     if os.path.exists("data/rent.json"):
         try:
@@ -233,15 +254,20 @@ def load_seen_links():
                         link = normalize_tg_link(it.get("tg_link"))
                         if link:
                             seen.add(link)
+                        fp = make_fingerprint(it)
+                        if fp:
+                            fps.add(fp)
         except Exception as e:
             print(f"Не удалось прочитать предыдущий data/rent.json: {e}")
 
-    return seen
+    return seen, fps
 
 
-def save_seen_links(seen_set):
+def save_seen_data(seen_set, fp_set):
     with open(SEEN_LINKS_FILE, "w", encoding="utf-8") as f:
         json.dump(sorted(seen_set), f, ensure_ascii=False, indent=2)
+    with open(SEEN_FINGERPRINTS_FILE, "w", encoding="utf-8") as f:
+        json.dump(sorted(fp_set), f, ensure_ascii=False, indent=2)
 
 
 def fetch_existing_supabase_links():
@@ -301,10 +327,11 @@ def sync_to_supabase(items):
 def main():
     os.makedirs("data", exist_ok=True)
 
-    # 1. Загружаем все уже известные ссылки (из локальной истории и из Supabase)
-    seen_links = load_seen_links()
+    # 1. Загружаем все уже известные ссылки и отпечатки (из локальной истории и из Supabase)
+    seen_links, seen_fps = load_seen_links()
     existing_db_links = fetch_existing_supabase_links()
     known_links = seen_links | existing_db_links
+    print(f"Известно ссылок: локально={len(seen_links)}, в Supabase={len(existing_db_links)}, отпечатков={len(seen_fps)}")
 
     html_data = fetch_all_html(max_pages=10)
     data = parse_posts(html_data)
@@ -315,11 +342,13 @@ def main():
     with open("data/rent.json", "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
 
-    # 3. Отбираем ТОЛЬКО новые объявления, которых ещё никогда не было на модерации
+    # 3. Отбираем ТОЛЬКО новые объявления (проверка и по ссылке, и по отпечатку текста)
     db_items = []
     for it in data:
         norm_link = normalize_tg_link(it.get("tg_link"))
-        if not norm_link or norm_link in known_links:
+        fp = make_fingerprint(it)
+
+        if not norm_link or norm_link in known_links or (fp and fp in seen_fps):
             continue
 
         db_items.append({
@@ -335,16 +364,22 @@ def main():
             "is_approved": False,
             "is_active": True
         })
+        known_links.add(norm_link)
         seen_links.add(norm_link)
+        if fp:
+            seen_fps.add(fp)
 
     sync_to_supabase(db_items)
 
-    # 4. Сохраняем полный реестр обработанных ссылок (включая ранее отклонённые и снятые)
+    # 4. Сохраняем полный реестр обработанных ссылок и отпечатков (включая отклонённые и снятые)
     for it in data:
         norm_link = normalize_tg_link(it.get("tg_link"))
+        fp = make_fingerprint(it)
         if norm_link:
             seen_links.add(norm_link)
-    save_seen_links(seen_links)
+        if fp:
+            seen_fps.add(fp)
+    save_seen_data(seen_links, seen_fps)
 
     print(f"Готово! Всего спарсено: {len(data)}, новых отправлено на модерацию: {len(db_items)}")
 
