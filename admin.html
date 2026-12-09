@@ -971,6 +971,9 @@
           throw new Error('Не удалось сохранить изменения');
         }
 
+        const cachedRent = (currentRentCache || []).find(x => String(x.id) === String(id));
+        if (cachedRent) Object.assign(cachedRent, updatedData);
+
         closeRentEditModal();
 
         if (andApprove) {
@@ -1313,8 +1316,41 @@
 
     // ==================== СТАНДАРТНЫЕ ДЕЙСТВИЯ (ОДОБРИТЬ / УДАЛИТЬ) ====================
 
+    const BOT_API_URL = 'https://gagra-svoi.onrender.com';
+
+    async function publishRentToTelegramChannel(item) {
+      if (!item || item.tg_link) return; // Уже из канала или уже опубликовано
+      try {
+        const res = await fetch(`${BOT_API_URL}/api/publish-rent`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            pin: adminPin,
+            rent_id: item.id,
+            title: item.title,
+            price: item.price,
+            city: item.city,
+            district: item.district,
+            desc: item.desc,
+            phone: item.phone,
+            photos: Array.isArray(item.photos) ? item.photos : []
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+          alert('На сайте опубликовано, но в Telegram-канал отправить не удалось: ' + (data.error || res.status));
+        }
+      } catch (err) {
+        alert('На сайте опубликовано, но сервер бота не ответил (возможно, просыпается на Render). Попробуйте позже.');
+      }
+    }
+
     async function approveItem(table, id) {
       if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
+      const rentItemBeforeApprove = (table === 'rent')
+        ? (currentRentCache || []).find(x => String(x.id) === String(id))
+        : null;
+
       try {
         const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/approve_record`, {
           method: 'POST',
@@ -1326,6 +1362,9 @@
           body: JSON.stringify({ table_name: table, record_id: id, secret_pin: adminPin })
         });
         if (res.ok) {
+          if (table === 'rent' && rentItemBeforeApprove && !rentItemBeforeApprove.tg_link) {
+            await publishRentToTelegramChannel(rentItemBeforeApprove);
+          }
           if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
           if (table === 'rent' && rentSubTab === 'active') loadApprovedRent();
           else loadPending(table);
